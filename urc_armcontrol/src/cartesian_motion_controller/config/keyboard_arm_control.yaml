@@ -1,0 +1,36 @@
+keyboard_arm_controller:
+  ros__parameters:
+    use_sim_time: true
+    base_frame: arm_base_link
+    tool_frame: tool0
+    point_frame: world
+    world_frame: world
+    rover_frame: base_link
+    grasp_point_topic: /grasp/point
+    grasp_status_topic: /grasp/status
+    controller_manager: /controller_manager
+    cartesian_command_topic: /cartesian_motion_controller/target_frame
+    joint_command_topic: /joint_trajectory_controller/joint_trajectory
+    joint_states_topic: /joint_states
+    description_topic: /robot_description
+    translation_step_m: 0.005
+    rotation_step_rad: 0.03
+    joint_step: 0.05
+    publish_rate_hz: 50.0
+    joint_command_duration_s: 0.2
+    feedback_timeout_s: 1.0
+    point_reached_tolerance_m: 0.01
+    # Applies to IK home only; exact-point commands have no distance cap.
+    max_cartesian_jump_m: 0.25
+    max_home_rotation_rad: 0.5
+    max_joint_home_jump: [0.025, 0.25, 0.25, 0.25, 0.25]
+    grasp_ownership_service: /arm/grasp_control
+    grasp_cancel_service: /grasp/cancel
+    grasp_lease_s: 3.0
+    gripper_joint: left_finger_joint
+    gripper_command_topic: /gripper_controller/joint_trajectory
+    gripper_telemetry_topic: /gripper/telemetry
+    gripper_description_topic: /robot_description
+    gripper_width_step_m: 0.002
+    gripper_command_duration_s: 0.2
+    gripper_feedback_timeout_s: 1.0

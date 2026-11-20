@@ -50,7 +50,8 @@ def generate_launch_description():
         default_value=os.path.join(
             path_urc_hw_description,
             "urdf/simplified_swerve",
-            "simplified_swerve_arm.urdf.xacro",
+            # "simplified_swerve_arm.urdf.xacro",
+            "simplified_swerve_arm_and_cam.urdf.xacro",
         ),
         description="Path to xacro file",
     )
@@ -121,6 +122,54 @@ def generate_launch_description():
         description="Incline slope in degrees (used when add_incline is true)",
     )
 
+    gripper_gui_arg = DeclareLaunchArgument(
+        "gripper_gui",
+        default_value="false",
+        description="Open rqt trajectory sliders; select gripper_controller to move the claw",
+    )
+
+    gui_config_arg = DeclareLaunchArgument(
+        "gui_config",
+        default_value=os.path.join(path_urc_bringup, "config", "sim_gui.config"),
+        description="Gazebo GUI layout with an expandable arm camera panel",
+    )
+
+    monitor_arg = DeclareLaunchArgument(
+        "monitor", default_value="false",
+        description="Log simulation speed, stream rates, arm tracking and CPU usage",
+    )
+    monitor_label_arg = DeclareLaunchArgument(
+        "monitor_label", default_value="sim",
+        description="Experiment label for performance CSV and summary files",
+    )
+    performance_monitor = Node(
+        package="urc_bringup",
+        executable="sim_monitor.py",
+        arguments=[
+            "--label", LaunchConfiguration("monitor_label"),
+            "--world", LaunchConfiguration("world"),
+        ],
+        parameters=[os.path.join(path_urc_bringup, "config", "sim_monitor.yaml")],
+        condition=IfCondition(LaunchConfiguration("monitor")),
+        output="screen",
+    )
+
+    gripper_gui = Node(
+        package="rqt_gui",
+        executable="rqt_gui",
+        arguments=["--standalone", "rqt_joint_trajectory_controller"],
+        parameters=[{"use_sim_time": True}],
+        condition=IfCondition(LaunchConfiguration("gripper_gui")),
+        output="screen",
+    )
+
+    gripper_telemetry = Node(
+        package="cartesian_controller_simulation",
+        executable="gripper_telemetry.py",
+        parameters=[{"use_sim_time": True}],
+        output="screen",
+    )
+
     world_filename = LaunchConfiguration("world")
     walli_xacro_config = LaunchConfiguration("walli_xacro")
     cube_x = LaunchConfiguration("cube_x")
@@ -159,7 +208,12 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(path_ros_gazebo_sim, "launch", "gz_sim.launch.py")
         ),
-        launch_arguments={"gz_args": ["-r ", world_path]}.items(),
+        launch_arguments={
+            "gz_args": [
+                "-r ", world_path,
+                " --gui-config ", LaunchConfiguration("gui_config"),
+            ],
+        }.items(),
     )
 
     bridge = Node(
@@ -168,6 +222,19 @@ def generate_launch_description():
         name="ros_gz_bridge",
         output="screen",
         parameters=[{"config_file": LaunchConfiguration("bridge_yaml")}],
+    )
+
+    arm_camera = Node(
+        package="ros_gz_bridge",
+        executable="parameter_bridge",
+        name="arm_camera",
+        parameters=[{
+            "use_sim_time": True,
+            "config_file": os.path.join(
+                path_urc_bringup, "config", "arm_camera_bridge.yaml"
+            ),
+        }],
+        output="screen",
     )
 
     robot_state_publisher_node = Node(
@@ -197,12 +264,10 @@ def generate_launch_description():
         executable="urc_localization_GroundTruth",
         name="ground_truth",
         parameters=[
-            {
-                "use_sim_time": True,
-                "target_child_frame": "walli",
-                "odom_frame_id": "map",
-                "base_frame_id": "walli",
-            }
+            os.path.join(
+                get_package_share_directory("urc_localization"), "config", "ground_truth.yaml"
+            ),
+            {"use_sim_time": True},
         ],
         output="screen",
     )
@@ -219,6 +284,14 @@ def generate_launch_description():
             }
         ],
         output="screen",
+    )
+
+    grasp_coordinator = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(
+            get_package_share_directory("cartesian_motion_controller"),
+            "launch", "grasp.launch.py",
+        )),
+        launch_arguments={"use_sim_time": "true", "fixed_frame": "world"}.items(),
     )
 
     launch_autonomy = IncludeLaunchDescription(
@@ -313,6 +386,8 @@ def generate_launch_description():
             **kwargs,
         )
 
+    load_gripper_controller = controller_spawner("gripper_controller")
+
     load_joint_state_broadcaster = controller_spawner("joint_state_broadcaster")
     load_swerve_controller = controller_spawner("swerve_controller")
     load_cartesian_motion_controller = controller_spawner(
@@ -341,6 +416,10 @@ def generate_launch_description():
             arm_scale_arg,
             walli_xacro,
             bridge_yaml,
+            gripper_gui_arg,
+            gui_config_arg,
+            monitor_arg,
+            monitor_label_arg,
             spawn_rocker_effort,
             autonomy_arg,
             add_cube_arg,
@@ -352,7 +431,10 @@ def generate_launch_description():
             incline_slope_arg,
             gz_sim,
             bridge,
+            arm_camera,
+            performance_monitor,
             robot_state_publisher_node,
+            gripper_telemetry,
             covariances_on_imu,
             covariances_on_gps,
             launch_autonomy,
@@ -378,9 +460,19 @@ def generate_launch_description():
                         load_joint_trajectory_controller,
                         load_rocker_effort_controller,
                         rocker_tf_broadcaster,
+                        load_gripper_controller
                     ]),
                 )
             ),
+
+            RegisterEventHandler(
+                OnProcessExit(
+                    target_action=load_gripper_controller,
+                    on_exit=after_success([gripper_gui, grasp_coordinator]),
+                )
+            ),
+
+
             RegisterEventHandler(
                 OnProcessExit(
                     target_action=load_rocker_effort_controller,

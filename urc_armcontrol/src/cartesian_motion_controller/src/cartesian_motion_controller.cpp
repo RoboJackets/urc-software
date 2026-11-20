@@ -60,6 +60,7 @@ CartesianMotionController::on_init()
     return ret;
   }
 
+  auto_declare<double>("command_timeout_s", 0.5);
   return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
 }
 
@@ -72,8 +73,15 @@ CartesianMotionController::on_configure(const rclcpp_lifecycle::State & previous
     return ret;
   }
 
+  m_command_timeout_s = get_node()->get_parameter("command_timeout_s").as_double();
+  if (!std::isfinite(m_command_timeout_s) || m_command_timeout_s <= 0.0)
+  {
+    RCLCPP_ERROR(get_node()->get_logger(), "command_timeout_s must be finite and positive");
+    return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::ERROR;
+  }
+
   m_target_frame_subscr = get_node()->create_subscription<geometry_msgs::msg::PoseStamped>(
-    get_node()->get_name() + std::string("/target_frame"), 3,
+    get_node()->get_name() + std::string("/target_frame"), 1,
     std::bind(&CartesianMotionController::targetFrameCallback, this, std::placeholders::_1));
 
   return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
@@ -82,7 +90,13 @@ CartesianMotionController::on_configure(const rclcpp_lifecycle::State & previous
 rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
 CartesianMotionController::on_activate(const rclcpp_lifecycle::State & previous_state)
 {
-  Base::on_activate(previous_state);
+  const auto ret = Base::on_activate(previous_state);
+  if (ret != rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS)
+  {
+    return ret;
+  }
+  m_command.reset();
+  m_holding = false;
 
   // Reset simulation with real joint state
   m_current_frame = Base::m_ik_solver->getEndEffectorPose();
@@ -102,6 +116,23 @@ CartesianMotionController::on_deactivate(const rclcpp_lifecycle::State & previou
 controller_interface::return_type CartesianMotionController::update(const rclcpp::Time & time,
                                                                     const rclcpp::Duration & period)
 {
+  const auto command = *m_command.readFromRT();
+  const auto age = std::chrono::duration<double>(
+    std::chrono::steady_clock::now() - command.received_at).count();
+  if (command.received_at == std::chrono::steady_clock::time_point{} ||
+      age > m_command_timeout_s)
+  {
+    if (!m_holding && !Base::holdCurrentJointPositions())
+    {
+      return controller_interface::return_type::ERROR;
+    }
+    m_holding = true;
+    Base::writeJointControlCmds();
+    return controller_interface::return_type::OK;
+  }
+  m_holding = false;
+  m_target_frame = command.frame;
+
   // Synchronize the internal model and the real robot
   Base::m_ik_solver->synchronizeJointPositions(Base::m_joint_state_pos_handles);
 
@@ -178,14 +209,14 @@ void CartesianMotionController::targetFrameCallback(
     return;
   }
 
-  if (std::isnan(target->pose.position.x) || std::isnan(target->pose.position.y) ||
-      std::isnan(target->pose.position.z) || std::isnan(target->pose.orientation.x) ||
-      std::isnan(target->pose.orientation.y) || std::isnan(target->pose.orientation.z) ||
-      std::isnan(target->pose.orientation.w))
+  if (!std::isfinite(target->pose.position.x) || !std::isfinite(target->pose.position.y) ||
+      !std::isfinite(target->pose.position.z) || !std::isfinite(target->pose.orientation.x) ||
+      !std::isfinite(target->pose.orientation.y) || !std::isfinite(target->pose.orientation.z) ||
+      !std::isfinite(target->pose.orientation.w))
   {
     auto & clock = *get_node()->get_clock();
     RCLCPP_WARN_STREAM_THROTTLE(get_node()->get_logger(), clock, 3000,
-                                "NaN detected in target pose. Ignoring input.");
+                                "Non-finite target pose. Ignoring input.");
     return;
   }
 
@@ -198,10 +229,18 @@ void CartesianMotionController::targetFrameCallback(
     return;
   }
 
-  m_target_frame = KDL::Frame(
-    KDL::Rotation::Quaternion(target->pose.orientation.x, target->pose.orientation.y,
-                              target->pose.orientation.z, target->pose.orientation.w),
+  const auto & q = target->pose.orientation;
+  const double norm = std::hypot(std::hypot(q.x, q.y), std::hypot(q.z, q.w));
+  if (!std::isfinite(norm) || norm < 1e-9)
+  {
+    return;
+  }
+  TargetCommand command;
+  command.frame = KDL::Frame(
+    KDL::Rotation::Quaternion(q.x / norm, q.y / norm, q.z / norm, q.w / norm),
     KDL::Vector(target->pose.position.x, target->pose.position.y, target->pose.position.z));
+  command.received_at = std::chrono::steady_clock::now();
+  m_command.writeFromNonRT(command);
 }
 
 }  // namespace cartesian_motion_controller

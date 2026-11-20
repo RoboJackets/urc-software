@@ -7,7 +7,7 @@ The nodes it starts are implemented and configured by their owning packages.
 
 | Command | Purpose |
 | --- | --- |
-| `ros2 launch urc_bringup sim.launch.py` | Rover simulation with localization and controllers |
+| `ros2 launch urc_bringup sim.launch.py` | Rover simulation with ground-truth TF and controllers |
 | `ros2 launch urc_bringup autonomy.launch.py` | Planning, trajectory following, navigation coordination, and traversability mapping |
 | `ros2 launch urc_bringup base_station.launch.py` | Joystick control and base-station GNSS |
 | `ros2 launch urc_bringup rocker_effort_pid.launch.py` | Standalone rocker effort PID |
@@ -16,6 +16,16 @@ There is currently no single launch file for complete physical-rover bringup.
 The base-station launch requires `ublox_dgnss` and the configured receiver.
 
 ## Simulation
+
+The rover launch starts the grasp coordinator automatically after the gripper
+controller loads. Start the keyboard client separately and select IK to use
+`grasp x y z`; do not also start `grasp.launch.py` alongside this launch.
+
+The simulation broadcasts the Gazebo rover pose as `world -> base_link`, with
+full height and orientation, using `urc_localization/config/ground_truth.yaml`.
+The robot description completes `base_link -> arm_base_link -> tool0`, allowing
+arm points to use Mars yard `world` coordinates. The EKF pipeline is separate;
+disable ground-truth TF before enabling an EKF that also owns the rover base TF.
 
 The default simulation uses `marsyard2020.sdf`. Enable the autonomous navigation
 stack when needed:
@@ -31,6 +41,53 @@ Simulation gains and topics are in `config/rocker_control.yaml`.
 
 Use `ros2 launch urc_bringup sim.launch.py --show-args` for the complete set of
 world, robot, controller, and simulation options.
+
+### Performance monitoring
+
+Start a labeled performance log with the simulation:
+
+```bash
+ros2 launch urc_bringup sim.launch.py monitor:=true monitor_label:=baseline
+```
+
+Or attach to any running simulation, including the standalone arm:
+
+```bash
+ros2 run urc_bringup sim_monitor.py --label camera_open --duration 60
+```
+
+Before rebuilding, the same monitor runs directly from the repository with
+`python3 urc_bringup/scripts/sim_monitor.py --label baseline`. Source ROS and the
+workspace first. Ctrl+C stops recording. CSV and JSON summaries are saved under
+`/tmp/urc_sim_monitor`; use `--output-dir` for persistent storage. Empty CSV cells
+mean unavailable, not zero. Topic and tracking parameters are in
+`config/sim_monitor.yaml` and can be overridden using `--ros-args`.
+
+The CSV records wall-time real-time factor estimated from `/clock`, received
+joint/camera/lidar rates in wall and simulation time, stream gaps, active arm
+mode, IK position/orientation error, FK final-target joint error, observed arm
+settling time, and host/Gazebo/monitor CPU usage. Linear joint errors use metres;
+other joint errors use radians. Host CPU is normalized across all CPUs; process
+CPU uses one logical CPU as 100%. Gazebo CPU sums matching local processes,
+including other running Gazebo instances.
+
+The **Viewport FPS** overlay in Gazebo measures GUI render-event rate. That value
+is shown in the GUI and is not exported by this built-in plugin to the CSV.
+CSV camera FPS counts delivered arm-camera messages, not viewport frames.
+Arm settling measures changed command to feedback within configured tolerances
+for a dwell period; it does not measure solver execution time, keyboard latency,
+or trajectory acceptance. Start monitoring before issuing arm commands. IK
+errors require `solver.publish_state_feedback: true`, as configured in the rover
+simulation. Missing feedback leaves those measurements unavailable. Clock pauses,
+missing data and resets are marked; a paused simulation can show `clock_idle`.
+
+For a comparison, record 60 seconds idle, 60 seconds orbiting the viewport, and
+60 seconds operating the arm, using separate labels. Compare RTF and joint rates
+alongside the viewport overlay: low viewport FPS with RTF near 1 suggests a GUI
+bottleneck; falling RTF indicates simulation slowdown too. Use `glxinfo -B` to
+check the OpenGL renderer; `llvmpipe`/`softpipe` indicate software rendering.
+The monitor uses bounded counters and reads images as serialized payloads without
+decoding; `--skip-images` avoids receiving image payloads for lower-overhead runs.
 
 ## Configuration
 

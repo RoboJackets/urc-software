@@ -14,11 +14,13 @@ find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 add_definitions(-DEIGEN_MPL2_ONLY)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(realtime_tools REQUIRED)
 find_package(cartesian_controller_base REQUIRED)
 
 # Convenience variable for dependencies
 set(THIS_PACKAGE_INCLUDE_DEPENDS
         rclcpp
+        realtime_tools
         cartesian_controller_base
         Eigen3
 )
@@ -88,5 +90,31 @@ ament_export_include_directories(
 ament_export_libraries(
   ${PROJECT_NAME}
 )
+
+install(PROGRAMS
+  scripts/keyboard_arm_control.py
+  scripts/keyboard_arm_control_legacy.py
+  scripts/grasp_coordinator.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+install(FILES
+  scripts/manual_gripper_control.py
+  scripts/arm_reachability.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
+install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(command_timeout test/test_command_timeout.cpp
+    APPEND_ENV ROS_LOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/ros_log)
+  target_link_libraries(command_timeout ${PROJECT_NAME})
+  ament_target_dependencies(command_timeout ${THIS_PACKAGE_INCLUDE_DEPENDS})
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(grasp test/test_grasp.py)
+  ament_add_pytest_test(arm_keyboard_control test/test_arm_keyboard_control.py)
+  ament_add_pytest_test(arm_keyboard_terminal test/test_keyboard_terminal.py)
+endif()
 
 ament_package()

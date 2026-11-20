@@ -110,6 +110,9 @@ protected:
      */
   void writeJointControlCmds();
 
+  // Latch measured positions and zero velocities when a command source expires.
+  bool holdCurrentJointPositions();
+
   /**
      * @brief Compute one control step using forward dynamics simulation
      *

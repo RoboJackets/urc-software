@@ -336,6 +336,26 @@ CartesianControllerBase::on_shutdown(const rclcpp_lifecycle::State & previous_st
   return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
 }
 
+bool CartesianControllerBase::holdCurrentJointPositions()
+{
+  stopCurrentMotion();
+  for (const auto & joint : m_joint_state_pos_handles)
+  {
+    if (!std::isfinite(joint.get().get_value()))
+    {
+      return false;
+    }
+  }
+  for (size_t i = 0; i < m_joint_state_pos_handles.size(); ++i)
+  {
+    m_simulated_joint_motion.positions[i] = m_joint_state_pos_handles[i].get().get_value();
+    m_simulated_joint_motion.velocities[i] = 0.0;
+  }
+  m_ik_solver->setStartState(m_joint_state_pos_handles);
+  m_ik_solver->updateKinematics();
+  return true;
+}
+
 void CartesianControllerBase::writeJointControlCmds()
 {
   if (get_node()->get_parameter("solver.publish_state_feedback").as_bool())

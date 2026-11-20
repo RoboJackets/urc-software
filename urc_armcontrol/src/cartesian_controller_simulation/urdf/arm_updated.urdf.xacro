@@ -54,28 +54,21 @@
              The rover mount and angular joint limits are independent of scale. -->
         <xacro:arg name="arm_scale" default="0.5" />
         <xacro:property name="arm_scale" value="${float('$(arg arm_scale)')}" />
+        <xacro:property name="arm_joint_limits" value="${dict(
+            joint1=dict(lower=0.0, upper=0.5 * arm_scale, velocity=arm_scale),
+            joint2=dict(lower=-2.0 * pi, upper=2.0 * pi, velocity=10.0),
+            joint3=dict(lower=-pi, upper=pi, velocity=10.0),
+            joint4=dict(lower=-1.57, upper=1.57, velocity=10.0),
+            joint5=dict(lower=-2.0 * pi, upper=2.0 * pi, velocity=2.0))}"/>
 
         <!-- ROS2 control interfaces -->
         <ros2_control name="cartesian_controller_simulation" type="system">
 
-                <joint name="joint1"> <!-- base slide - prismatic -->
-                        <command_interface name="position">
-                                <param name="min">0</param>
-                                <param name="max">${0.5 * arm_scale}</param>
-                        </command_interface>
-                        <command_interface name="velocity">
-                                <param name="min">${-arm_scale}</param>
-                                <param name="max">${arm_scale}</param>
-                        </command_interface>
-                        <state_interface name="position"/>
-                        <state_interface name="velocity"/>
-                        <state_interface name="effort"/>
-                </joint>
-
-                <xacro:joint_interface name="joint2" /> <!-- shoulder pitch -->
-                <xacro:joint_interface name="joint3" /> <!-- elbow pitch -->
-                <xacro:joint_interface name="joint4" /> <!-- wrist pitch -->
-                <xacro:joint_interface name="joint5" /> <!-- wrist roll -->
+                <xacro:joint_interface name="joint1" limits="${arm_joint_limits['joint1']}"/>
+                <xacro:joint_interface name="joint2" limits="${arm_joint_limits['joint2']}"/>
+                <xacro:joint_interface name="joint3" limits="${arm_joint_limits['joint3']}"/>
+                <xacro:joint_interface name="joint4" limits="${arm_joint_limits['joint4']}"/>
+                <xacro:joint_interface name="joint5" limits="${arm_joint_limits['joint5']}"/>
 
                 <!-- Humble gz_ros2_control: command only the left joint in
                      a gripper controller; the right joint follows it. -->
@@ -109,14 +102,12 @@
         <xacro:arg name="standalone_sim" default="false"/>
         <xacro:if value="$(arg standalone_sim)">
         <gazebo>
-        <!-- UNCOMMENT IF ONLY ARM SIM NEEDED -->
         <!-- Gazebo plugin to load controller manager -->
-        <!-- <gazebo>
                 <plugin filename="gz_ros2_control-system"
                         name="gz_ros2_control::GazeboSimROS2ControlPlugin">
                         <parameters>$(find cartesian_controller_simulation)/config/controller_manager_arm.yaml</parameters>
                 </plugin>
-        </gazebo>-->
+        </gazebo>
         </xacro:if>
         
         <material name="base">
@@ -175,7 +166,7 @@
                 <parent link="arm_base_link" />
                 <child link="link1" />
                 <axis xyz="0 1 0" />
-                <limit lower="0" upper="${0.5 * arm_scale}" effort="100" velocity="${arm_scale}" />
+                <limit lower="${arm_joint_limits['joint1']['lower']}" upper="${arm_joint_limits['joint1']['upper']}" effort="100" velocity="${arm_joint_limits['joint1']['velocity']}" />
         </joint>
 
         <!-- ================= link2 (was bicep_link) ================= -->
@@ -207,7 +198,7 @@
                 <parent link="link1" />
                 <child link="link2" />
                 <axis xyz="0 1 0" />
-                <limit lower="${-2.0 * pi}" upper="${2.0 * pi}" effort="30.0" velocity="10.0" />
+                <limit lower="${arm_joint_limits['joint2']['lower']}" upper="${arm_joint_limits['joint2']['upper']}" effort="30.0" velocity="${arm_joint_limits['joint2']['velocity']}" />
         </joint>
 
         <!-- ================= link3 (was forearm_link) ================= -->
@@ -239,7 +230,7 @@
                 <parent link="link2" />
                 <child link="link3" />
                 <axis xyz="0 1 0" />
-                <limit lower="${-pi}" upper="${pi}" effort="30.0" velocity="10.0" />
+                <limit lower="${arm_joint_limits['joint3']['lower']}" upper="${arm_joint_limits['joint3']['upper']}" effort="30.0" velocity="${arm_joint_limits['joint3']['velocity']}" />
         </joint>
 
         <!-- ================= link4 (was diffw_forearm) ================= -->
@@ -271,7 +262,7 @@
                 <parent link="link3" />
                 <child link="link4" />
                 <axis xyz="0 1 0" />
-                <limit lower="-1.57" upper="1.57" effort="8.0" velocity="10.0" />
+                <limit lower="${arm_joint_limits['joint4']['lower']}" upper="${arm_joint_limits['joint4']['upper']}" effort="8.0" velocity="${arm_joint_limits['joint4']['velocity']}" />
         </joint>
 
         <!-- Box geometry with physically consistent inertia about its center.
@@ -313,7 +304,7 @@
                 <parent link="link4" />
                 <child link="link5" />
                 <axis xyz="0 0 1" />
-                <limit lower="${-2.0 * pi}" upper="${2.0 * pi}" effort="8.0" velocity="2.0" />
+                <limit lower="${arm_joint_limits['joint5']['lower']}" upper="${arm_joint_limits['joint5']['upper']}" effort="8.0" velocity="${arm_joint_limits['joint5']['velocity']}" />
         </joint>
 
         <!-- Fingers extend +Z and open along opposite Y axes. At q=0 their
@@ -351,6 +342,7 @@
 
         <!-- Independent contact feedback for each finger. The simulation world
              must load Gazebo's Contact system; ROS topics require a bridge.
+             Fortress uses contact/topic; newer versions also use sensor/topic.
              URDF-to-SDF conversion appends _collision to the collision names. -->
         <gazebo reference="left_finger">
                 <sensor name="left_finger_contact" type="contact">
@@ -358,6 +350,7 @@
                         <update_rate>100</update_rate>
                         <topic>/gripper/left_contact</topic>
                         <contact>
+                                <topic>/gripper/left_contact</topic>
                                 <collision>left_finger_collision_collision</collision>
                         </contact>
                 </sensor>
@@ -368,6 +361,7 @@
                         <update_rate>100</update_rate>
                         <topic>/gripper/right_contact</topic>
                         <contact>
+                                <topic>/gripper/right_contact</topic>
                                 <collision>right_finger_collision_collision</collision>
                         </contact>
                 </sensor>

@@ -142,9 +142,9 @@ def generate_launch_description():
         output="screen",
         arguments=[
             "-name", "arm",
-            "-x", "0",
-            "-y", "0",
-            "-z", "0",
+            "-x", "10",
+            "-y", "10",
+            "-z", "40",
             "-R", "0",
             "-P", "0",
             "-Y", "0",

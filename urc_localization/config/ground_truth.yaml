@@ -1,0 +1,11 @@
+ground_truth:
+  ros__parameters:
+    tf_topic: /ground_truth_pose
+    odom_topic: /ground_truth/odom
+    target_child_frame: walli
+    odom_frame_id: map
+    base_frame_id: walli
+    publish_tf: true
+    world_frame_id: world
+    # The walli model is spawned from a URDF rooted at base_link.
+    tf_base_frame_id: base_link

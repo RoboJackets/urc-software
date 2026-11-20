@@ -24,7 +24,7 @@ in [`config/ekf_redemption.yaml`](config/ekf_redemption.yaml).
 | --- | --- |
 | `urc_localization_CovariancesOnImu` | Restamps IMU data and assigns the covariance and `imu_link` frame expected by the filters |
 | `urc_localization_CovariancesOnGps` | Restamps GPS fixes and assigns the covariance and `gps_link` frame expected by NavSat |
-| `urc_localization_GroundTruth` | Converts a simulation transform into planar ground-truth odometry |
+| `urc_localization_GroundTruth` | Publishes planar ground-truth odometry and optional full 3D world TF |
 | `urc_localization_GpsImuLocalizer` | Provides a simpler GPS/IMU map-pose estimator outside the EKF pipeline |
 
 These executables are also registered as composable ROS 2 components. Topic
@@ -33,12 +33,23 @@ for the complete interface.
 
 ## Usage
 
-The full simulation launch starts the covariance adapters, ground-truth adapter,
-and EKF pipeline:
+The full simulation launch starts the covariance adapters and ground-truth adapter:
 
 ```bash
 ros2 launch urc_bringup sim.launch.py
 ```
+
+In simulation, `config/ground_truth.yaml` enables a full 3D `world -> base_link`
+transform from the bridged Gazebo `walli` model pose, preserving height, roll,
+and pitch. Source timestamps are preserved when present; unstamped Gazebo
+transforms use the node's simulation clock so TF can combine them with joint TF. The model is spawned from a URDF rooted at `base_link`,
+so the model and base origins coincide. The existing planar `/ground_truth/odom`
+output retains its `map`/`walli` labels and is separate from the world TF.
+Messages without the target model or with invalid poses are ignored.
+
+Only one source may own the rover base TF. Before switching to EKF localization,
+disable ground-truth TF with `publish_tf:=false` in the ground-truth configuration;
+the EKF pipeline is launched separately and is not started by `sim.launch.py`.
 
 To start only the filter pipeline:
 

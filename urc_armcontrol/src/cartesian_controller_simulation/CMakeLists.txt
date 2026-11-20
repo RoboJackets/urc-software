@@ -12,4 +12,9 @@ install(PROGRAMS scripts/gripper_telemetry.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(arm_joint_limits test/test_joint_limits.py)
+endif()
+
 ament_package()

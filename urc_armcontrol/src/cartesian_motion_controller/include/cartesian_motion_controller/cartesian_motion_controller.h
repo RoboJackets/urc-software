@@ -45,6 +45,8 @@
 
 #include <controller_interface/controller_interface.hpp>
 
+#include <chrono>
+#include "realtime_tools/realtime_buffer.hpp"
 #include "geometry_msgs/msg/pose_stamped.hpp"
 
 namespace cartesian_motion_controller
@@ -111,6 +113,16 @@ protected:
   void targetFrameCallback(const geometry_msgs::msg::PoseStamped::SharedPtr target);
 
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr m_target_frame_subscr;
+
+private:
+  struct TargetCommand
+  {
+    KDL::Frame frame;
+    std::chrono::steady_clock::time_point received_at{};
+  };
+  realtime_tools::RealtimeBuffer<TargetCommand> m_command;
+  double m_command_timeout_s{0.5};
+  bool m_holding{false};
 };
 
 }  // namespace cartesian_motion_controller

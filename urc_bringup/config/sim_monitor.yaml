@@ -1,0 +1,17 @@
+sim_performance_monitor:
+  ros__parameters:
+    clock_topic: /clock
+    joints_topic: /joint_states
+    camera_topic: /arm_camera/image_raw
+    lidar_topic: /scan
+    ik_command_topic: /cartesian_motion_controller/target_frame
+    ik_feedback_topic: /cartesian_motion_controller/current_pose
+    fk_command_topic: /joint_trajectory_controller/joint_trajectory
+    controller_manager: /controller_manager
+    linear_joints: [joint1]
+    stale_after_s: 3.0
+    settle_dwell_s: 0.2
+    ik_position_tolerance_m: 0.005
+    ik_orientation_tolerance_rad: 0.035
+    fk_linear_tolerance_m: 0.002
+    fk_angular_tolerance_rad: 0.03

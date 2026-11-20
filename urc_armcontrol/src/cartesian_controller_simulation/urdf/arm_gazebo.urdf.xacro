@@ -31,10 +31,10 @@
                         <state_interface name="effort"/>
                 </joint>
 
-                <xacro:joint_interface name="joint2" /> <!-- shoulder pitch -->
-                <xacro:joint_interface name="joint3" /> <!-- elbow pitch -->
-                <xacro:joint_interface name="joint4" /> <!-- wrist pitch -->
-                <xacro:joint_interface name="joint5" /> <!-- wrist roll -->
+                <xacro:joint_interface name="joint2" limits="${dict(lower=-2.0 * pi, upper=2.0 * pi, velocity=10.0)}"/> <!-- shoulder pitch -->
+                <xacro:joint_interface name="joint3" limits="${dict(lower=-pi, upper=pi, velocity=10.0)}"/> <!-- elbow pitch -->
+                <xacro:joint_interface name="joint4" limits="${dict(lower=-2.0 * pi, upper=2.0 * pi, velocity=10.0)}"/> <!-- wrist pitch -->
+                <xacro:joint_interface name="joint5" limits="${dict(lower=-2.0 * pi, upper=2.0 * pi, velocity=2.0)}"/> <!-- wrist roll -->
 
                 <hardware>
                         <plugin>gz_ros2_control/GazeboSimSystem</plugin>

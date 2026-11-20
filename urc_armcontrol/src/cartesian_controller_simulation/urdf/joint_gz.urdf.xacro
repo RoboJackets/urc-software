@@ -1,16 +1,15 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-        <!-- Individual joint interface for Gazebo (no MuJoCo PID params) -->
-        <xacro:macro name="joint_interface" params="name">
+        <xacro:macro name="joint_interface" params="name limits">
                 <joint name="${name}">
                         <command_interface name="position">
-                                <param name="min">-1</param>
-                                <param name="max">1</param>
+                                <param name="min">${limits['lower']}</param>
+                                <param name="max">${limits['upper']}</param>
                         </command_interface>
                         <command_interface name="velocity">
-                                <param name="min">-1</param>
-                                <param name="max">1</param>
+                                <param name="min">${-limits['velocity']}</param>
+                                <param name="max">${limits['velocity']}</param>
                         </command_interface>
                         <state_interface name="position"/>
                         <state_interface name="velocity"/>

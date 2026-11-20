@@ -143,6 +143,7 @@ gripper_controller:
 
 cartesian_motion_controller:
   ros__parameters:
+    command_timeout_s: 0.5
 
     # See the cartesian_compliance_controller
     end_effector_link: "tool0"
