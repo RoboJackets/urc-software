@@ -9,6 +9,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace follower_action_server
 {
@@ -36,6 +37,14 @@ FollowerActionServer::FollowerActionServer(const rclcpp::NodeOptions & options)
   declare_parameter("lqr_max_lateral_error", 0.1);
   declare_parameter("lqr_max_heading_error", 0.2);
   declare_parameter("lqr_max_angular_correction", 0.5);
+  declare_parameter("mpc_horizon_steps", 30);
+  declare_parameter("mpc_heading_chord_length", 1.0);
+  declare_parameter("mpc_state_weights", std::vector<double>{10.0, 10.0, 2.0});
+  declare_parameter("mpc_terminal_state_weights", std::vector<double>{20.0, 20.0, 4.0});
+  declare_parameter("mpc_input_tracking_weights", std::vector<double>{1.0, 1.0, 1.0});
+  declare_parameter("mpc_input_rate_weights", std::vector<double>{5.0, 5.0, 5.0});
+  declare_parameter("mpc_max_velocity", std::vector<double>{0.35, 0.35, 1.0});
+  declare_parameter("mpc_max_acceleration", std::vector<double>{0.5, 0.5, 1.5});
 
   const auto controller_type = get_parameter("trajectory_controller").as_string();
   if (!trajectory_following::TrajectoryFactory::supports(controller_type)) {
@@ -48,6 +57,8 @@ FollowerActionServer::FollowerActionServer(const rclcpp::NodeOptions & options)
       throw std::invalid_argument(std::string(name) + " must be positive");
     }
   }
+  // Building one controller up front rejects invalid controller parameters at startup.
+  trajectory_following::TrajectoryFactory::create(controller_type, *this);
 
   tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
   tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);

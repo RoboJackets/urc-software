@@ -1,0 +1,15 @@
+# MPC settings, loaded after pure_pursuit_config.yaml. Select the MPC with
+# trajectory_controller: "mpc". The reference speed is desired_linear_velocity.
+# Every value below is an initial setting that still needs validation in sim.
+follower_action_server:
+  ros__parameters:
+    control_period: 0.1  # s, control loop period and MPC prediction interval
+    mpc_horizon_steps: 30
+    mpc_heading_chord_length: 1.0  # m
+    # Per-component weights: [x, y, yaw] for states, [vx, vy, wz] for inputs.
+    mpc_state_weights: [10.0, 10.0, 2.0]
+    mpc_terminal_state_weights: [20.0, 20.0, 4.0]
+    mpc_input_tracking_weights: [1.0, 1.0, 1.0]
+    mpc_input_rate_weights: [5.0, 5.0, 5.0]
+    mpc_max_velocity: [0.35, 0.35, 1.0]  # m/s, m/s, rad/s
+    mpc_max_acceleration: [0.5, 0.5, 1.5]  # m/s^2, m/s^2, rad/s^2

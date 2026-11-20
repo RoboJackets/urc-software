@@ -89,6 +89,13 @@ public:
   /** @throws std::invalid_argument if the primal has the wrong size */
   Prediction unpack(const Eigen::VectorXd & primal) const;
 
+  /**
+   * Moves a primal or dual solution one step forward for warm starting: every block of N steps
+   * drops its first step and repeats its last.
+   * @throws std::invalid_argument if the size is not a whole number of blocks
+   */
+  Eigen::VectorXd shiftForward(const Eigen::VectorXd & solution) const;
+
 private:
   MpcProblemSettings settings_;
 };

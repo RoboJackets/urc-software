@@ -221,4 +221,18 @@ Prediction MpcProblem::unpack(const Eigen::VectorXd & primal) const
   }
   return prediction;
 }
+
+Eigen::VectorXd MpcProblem::shiftForward(const Eigen::VectorXd & solution) const
+{
+  const int block = kBlock * settings_.horizon_steps;
+  if (solution.size() == 0 || solution.size() % block != 0) {
+    throw std::invalid_argument("solution is not a whole number of horizon blocks");
+  }
+  const int kept = block - kBlock;
+  Eigen::VectorXd shifted = solution;
+  for (int start = 0; start < solution.size(); start += block) {
+    shifted.segment(start, kept) = solution.segment(start + kBlock, kept);
+  }
+  return shifted;
+}
 }  // namespace mpc

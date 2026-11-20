@@ -29,6 +29,7 @@ include_directories(
 
 # Library creation
 add_library(${PROJECT_NAME} SHARED
+  src/mpc/mpc_controller.cpp
   src/mpc/mpc_problem.cpp
   src/mpc/qp_solver.cpp
   src/mpc/reference_trajectory.cpp
