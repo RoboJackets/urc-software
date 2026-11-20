@@ -3,6 +3,7 @@ from launch import LaunchDescription
 from launch.actions import (
     AppendEnvironmentVariable,
     DeclareLaunchArgument,
+    ExecuteProcess,
     IncludeLaunchDescription,
     RegisterEventHandler,
     TimerAction,
@@ -12,7 +13,7 @@ from launch.actions import (
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import (
     LaunchConfiguration,
     Command,
@@ -34,10 +35,17 @@ def generate_launch_description():
         path_urc_bringup, "config", "test_controllers.yaml"
     )
 
-    set_arm_resource_path = AppendEnvironmentVariable(
-        "IGN_GAZEBO_RESOURCE_PATH",
+    resource_paths = [
         os.path.dirname(path_arm),
-    )
+        os.path.join(path_urc_bringup, "models"),
+        os.path.join(path_urc_hw_description, "models"),
+        os.path.join(path_urc_hw_description, "world"),
+    ]
+    set_resource_paths = [
+        AppendEnvironmentVariable(name, path)
+        for name in ("IGN_GAZEBO_RESOURCE_PATH", "GZ_SIM_RESOURCE_PATH")
+        for path in resource_paths
+    ]
 
     sim_world_arg = DeclareLaunchArgument(
         "world",
@@ -122,6 +130,70 @@ def generate_launch_description():
         description="Incline slope in degrees (used when add_incline is true)",
     )
 
+    add_aruco_tag_arg = DeclareLaunchArgument(
+        "add_aruco_tag",
+        default_value="false",
+        description="Spawn an ArUco test tag in simulation",
+    )
+
+    aruco_tag_x_arg = DeclareLaunchArgument(
+        "aruco_tag_x",
+        # The camera on this rover looks toward negative X at rover_yaw=0.
+        default_value="4.0",
+        description="X position for ArUco tag",
+    )
+
+    aruco_tag_y_arg = DeclareLaunchArgument(
+        "aruco_tag_y",
+        default_value="0.0",
+        description="Y position for ArUco tag",
+    )
+
+    aruco_tag_z_arg = DeclareLaunchArgument(
+        "aruco_tag_z",
+        # Keep the visual above the uneven Marsyard surface. It is still in
+        # the camera's vertical field of view at the default 4 m distance.
+        default_value="2.0",
+        description="Z position for the marker base above the terrain",
+    )
+
+    aruco_tag_yaw_arg = DeclareLaunchArgument(
+        "aruco_tag_yaw",
+        # Face the marker toward the camera looking from negative X.
+        default_value="1.57079632679",
+        description="Yaw of the ArUco tag in radians",
+    )
+
+    add_rock_pick_arg = DeclareLaunchArgument(
+        "add_rock_pick",
+        default_value="false",
+        description="Drop a rock pick hammer in front of the camera for YOLO testing",
+    )
+
+    rock_pick_x_arg = DeclareLaunchArgument(
+        "rock_pick_x",
+        default_value="2.0",
+        description="X position for the rock pick",
+    )
+
+    rock_pick_y_arg = DeclareLaunchArgument(
+        "rock_pick_y",
+        default_value="0.0",
+        description="Y position for the rock pick",
+    )
+
+    rock_pick_yaw_arg = DeclareLaunchArgument(
+        "rock_pick_yaw",
+        default_value="0.785",
+        description="Yaw of the rock pick in radians",
+    )
+
+    rover_yaw_arg = DeclareLaunchArgument(
+        "rover_yaw",
+        default_value="0.0",
+        description="Yaw of the rover at spawn",
+    )
+
     gripper_gui_arg = DeclareLaunchArgument(
         "gripper_gui",
         default_value="false",
@@ -177,12 +249,22 @@ def generate_launch_description():
     incline_x = LaunchConfiguration("incline_x")
     incline_y = LaunchConfiguration("incline_y")
     incline_slope = LaunchConfiguration("incline_slope")
+    aruco_tag_x = LaunchConfiguration("aruco_tag_x")
+    aruco_tag_y = LaunchConfiguration("aruco_tag_y")
+    aruco_tag_z = LaunchConfiguration("aruco_tag_z")
+    aruco_tag_yaw = LaunchConfiguration("aruco_tag_yaw")
+    rover_yaw = LaunchConfiguration("rover_yaw")
+    rock_pick_x = LaunchConfiguration("rock_pick_x")
+    rock_pick_y = LaunchConfiguration("rock_pick_y")
+    rock_pick_yaw = LaunchConfiguration("rock_pick_yaw")
     cube_sdf_path = os.path.join(
         path_urc_hw_description, "world", "obstacles", "large_cube.sdf"
     )
     incline_sdf_path = os.path.join(
         path_urc_hw_description, "world", "obstacles", "incline_plane.sdf"
     )
+    aruco_tag_sdf_path = os.path.join(path_urc_bringup, "models", "aruco_tag_0", "model.sdf")
+    rock_pick_sdf_path = os.path.join(path_urc_bringup, "models", "rock_pick", "model.sdf")
     incline_pitch_rad = PythonExpression(
         ["-float(", incline_slope, ") * 3.141592653589793 / 180.0"]
     )
@@ -237,11 +319,46 @@ def generate_launch_description():
         output="screen",
     )
 
+    aruco_detector_node = Node(
+        package="urc_bringup",
+        executable="aruco_detector.py",
+        name="aruco_detector",
+        output="log",
+        parameters=[
+            {
+                "marker_size": 0.375,
+                "use_sim_time": True,
+            }
+        ],
+    )
+
     robot_state_publisher_node = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
         name="robot_state_publisher",
         parameters=[{"robot_description": robot_urdf_file, "use_sim_time": True}],
+        output="screen",
+    )
+
+    sim_status_light = Node(
+        package="urc_hw_description",
+        executable="urc_hw_description_SimStatusLight",
+        name="sim_status_light",
+        parameters=[
+            os.path.join(path_urc_hw_description, "config", "sim_status_light.yaml")
+        ],
+        output="screen",
+    )
+
+    # Rear status light starts blue (teleoperation), per the URC rules
+    initial_status_light = ExecuteProcess(
+        condition=UnlessCondition(LaunchConfiguration("autonomy")),
+        cmd=[
+            "ros2", "topic", "pub", "--once",
+            "/command/status_light",
+            "urc_msgs/msg/StatusLightCommand",
+            "{color: 0, state: 1}",
+        ],
         output="screen",
     )
 
@@ -299,6 +416,7 @@ def generate_launch_description():
             os.path.join(path_urc_bringup, "launch", "autonomy.launch.py")
         ),
         condition=IfCondition(LaunchConfiguration("autonomy")),
+        launch_arguments={"use_sim_time": "true"}.items(),
     )
 
     rocker_config = os.path.join(path_urc_bringup, "config", "rocker_control.yaml")
@@ -329,7 +447,7 @@ def generate_launch_description():
             "-z", "2.0",
             "-R", "0",
             "-P", "0",
-            "-Y", "0",
+            "-Y", rover_yaw,
             "-topic", "robot_description",
         ],
     )
@@ -350,6 +468,45 @@ def generate_launch_description():
             "-file", cube_sdf_path,
         ],
     )
+
+    spawn_aruco_tag = Node(
+        package="ros_gz_sim",
+        executable="create",
+        output="screen",
+        condition=IfCondition(LaunchConfiguration("add_aruco_tag")),
+        arguments=[
+            "-name", "aruco_tag_0",
+            "-x", aruco_tag_x,
+            "-y", aruco_tag_y,
+            "-z", aruco_tag_z,
+            "-R", "0.0",
+            "-P", "0.0",
+            "-Y", aruco_tag_yaw,
+            "-file", aruco_tag_sdf_path,
+        ],
+    )
+
+    delayed_spawn_aruco = TimerAction(period=5.0, actions=[spawn_aruco_tag])
+
+    # Dropped from above the terrain so it comes to rest on the uneven ground.
+    spawn_rock_pick = Node(
+        package="ros_gz_sim",
+        executable="create",
+        output="screen",
+        condition=IfCondition(LaunchConfiguration("add_rock_pick")),
+        arguments=[
+            "-name", "rock_pick",
+            "-x", rock_pick_x,
+            "-y", rock_pick_y,
+            "-z", "2.0",
+            "-R", "0.0",
+            "-P", "0.0",
+            "-Y", rock_pick_yaw,
+            "-file", rock_pick_sdf_path,
+        ],
+    )
+
+    delayed_spawn_rock_pick = TimerAction(period=5.0, actions=[spawn_rock_pick])
 
     spawn_incline = Node(
         package="ros_gz_sim",
@@ -411,7 +568,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
-            set_arm_resource_path,
+            *set_resource_paths,
             sim_world_arg,
             arm_scale_arg,
             walli_xacro,
@@ -429,17 +586,32 @@ def generate_launch_description():
             incline_x_arg,
             incline_y_arg,
             incline_slope_arg,
+            add_aruco_tag_arg,
+            aruco_tag_x_arg,
+            aruco_tag_y_arg,
+            aruco_tag_z_arg,
+            aruco_tag_yaw_arg,
+            rover_yaw_arg,
+            add_rock_pick_arg,
+            rock_pick_x_arg,
+            rock_pick_y_arg,
+            rock_pick_yaw_arg,
             gz_sim,
             bridge,
             arm_camera,
             performance_monitor,
             robot_state_publisher_node,
+            aruco_detector_node,
+            sim_status_light,
+            initial_status_light,
             gripper_telemetry,
             covariances_on_imu,
             covariances_on_gps,
             launch_autonomy,
             spawn,
             spawn_cube,
+            delayed_spawn_aruco,
+            delayed_spawn_rock_pick,
             spawn_incline,
 
             RegisterEventHandler(

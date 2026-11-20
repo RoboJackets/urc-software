@@ -6,7 +6,7 @@
     <xacro:arg name="arm_camera_width" default="640"/>
     <xacro:arg name="arm_camera_height" default="480"/>
 
-    <link name="camera_link">
+    <link name="arm_camera_link">
         <visual>
             <!-- Keep the housing behind the lens plane at the palm face. -->
             <origin xyz="-0.005 0 0"/>
@@ -20,12 +20,12 @@
     <!-- ROS optical axes: +z forward, +x right, +y down. -->
     <link name="arm_camera_optical_frame"/>
     <joint name="arm_camera_optical_joint" type="fixed">
-        <parent link="camera_link"/>
+        <parent link="arm_camera_link"/>
         <child link="arm_camera_optical_frame"/>
         <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
     </joint>
 
-    <gazebo reference="camera_link">
+    <gazebo reference="arm_camera_link">
         <sensor name="arm_camera" type="camera">
             <always_on>true</always_on>
             <update_rate>$(arg arm_camera_rate)</update_rate>

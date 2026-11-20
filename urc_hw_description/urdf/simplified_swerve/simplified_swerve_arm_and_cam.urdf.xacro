@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 
+<!--
   Simplified Swerve Drive Robot Description
   Main xacro file that combines the robot structure with ROS2 control interfaces
   Usage: xacro simplified_swerve.urdf.xacro use_sim:=true/false
@@ -8,7 +8,7 @@
 
   <!-- Include the robot structure macro -->
   <xacro:include filename="$(find urc_hw_description)/urdf/simplified_swerve/simplified_swerve_macro.xacro" />
-  
+
   <!-- Include the ROS2 control interfaces -->
   <xacro:include filename="$(find urc_hw_description)/urdf/simplified_swerve/simplified_swerve_ros2_control.xacro" />
 
@@ -19,7 +19,9 @@
   <xacro:arg name="use_sim" default="false" />
 
   <!-- Create the robot structure -->
+  <xacro:include filename="$(find urc_hw_description)/urdf/simplified_swerve/simplified_swerve_status_light.xacro" />
   <xacro:simplified_swerve />
+  <xacro:simplified_swerve_status_light />
 
   <!-- Add ROS2 control interfaces -->
   <xacro:simplified_swerve_ros2_control use_sim="$(arg use_sim)" />
@@ -61,7 +63,7 @@
         <real_time_factor>1</real_time_factor>
         <max_contacts>20</max_contacts>
       </physics>
-      
+
     </gazebo>
   </xacro:if>
 
@@ -77,9 +79,9 @@
 
 <xacro:include filename="$(find cartesian_controller_simulation)/urdf/arm_camera.urdf.xacro" />
 
- <joint name="camera_joint" type="fixed">
+ <joint name="arm_camera_mount_joint" type="fixed">
     <parent link="link5"/>
-    <child link="camera_link"/>
+    <child link="arm_camera_link"/>
     <!-- Camera up is palm -X; clear the palm by 2 mm and look along +Z. -->
     <origin xyz="${(claw_palm_x / 2 + 0.015 + 0.002)} 0 ${claw_palm_z}" rpy="0 ${-pi/2} 0"/>
   </joint>

@@ -7,7 +7,7 @@ sensor-data QoS and `arm_camera_optical_frame` (+z forward, +x right, +y down).
 In the Gazebo simulation window, expand the **Arm camera** panel using its
 title-bar arrow to view `/arm_camera/image_raw`; collapse it again to hide the
 feed. If closed, reopen **Image Display** from Gazebo's plugin menu and select
-`/arm_camera/image_raw`. The camera looks along the mounted `camera_link` +x axis.
+`/arm_camera/image_raw`. The camera looks along the mounted `arm_camera_link` +x axis.
 The arm is mounted on the rover's front centerline.
 The Mars yard simulation supplies full 3D `world -> base_link` ground-truth TF;
 point coordinates match the Gazebo world, including the rover height and tilt.

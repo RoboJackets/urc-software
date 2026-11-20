@@ -28,6 +28,12 @@
   <exec_depend>controller_manager_msgs</exec_depend>
   <exec_depend>forward_command_controller</exec_depend>
   <depend>effort_controllers</depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>image_transport</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>tf2_geometry_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
   <depend>grid_map_rviz_plugin</depend>
   <exec_depend>grid_map_visualization</exec_depend>
 
