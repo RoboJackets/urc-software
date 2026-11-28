@@ -16,7 +16,14 @@ def generate_launch_description():
                     "config",
                     "pure_pursuit_config.yaml",
                 ]
-            )
+            ),
+            PathJoinSubstitution(
+                [
+                    FindPackageShare("urc_trajectory_following"),
+                    "config",
+                    "mpc_config.yaml",
+                ]
+            ),
         ],
     )
 

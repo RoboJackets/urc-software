@@ -15,6 +15,7 @@
   <depend>urc_nav_common</depend>
   <depend>rclcpp</depend>
   <depend>rclcpp_components</depend>
+  <depend>osqp_vendor</depend>
   <depend>urc_msgs</depend>
   <depend>std_msgs</depend>
   <depend>nav_msgs</depend>
