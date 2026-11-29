@@ -25,7 +25,7 @@ build succeeds, or reuse it as Browser Terminal 1.
 
 ## 2. Start Gazebo and autonomy
 
-Open **Browser Terminal 1** and run:
+Open **Browser Terminal 1** and run for one main obstacle:
 
 ```bash
 cd /home/ubuntu/urc_container/rover_ws &&
@@ -189,7 +189,45 @@ shows only the latest path.
 The smoothing pipeline does not yet perform post-smoothing costmap validation,
 so use these paths only in simulation.
 
-## 9. Shut down
+## 9. Extras
+
+*See rover move*
+
+```bash
+cd /home/ubuntu/urc_container/rover_ws &&
+source /opt/ros/humble/setup.bash &&
+source install/setup.bash &&
+GOAL_X=4.5 GOAL_Y=-2.0 &&
+ros2 topic pub --once /nav/waypoint geometry_msgs/msg/PoseStamped \
+  "{header: {frame_id: map}, pose: {position: {x: $GOAL_X, y: $GOAL_Y, z: 0.0}, orientation: {w: 1.0}}}"
+```
+
+*Change the start and end goals:*
+
+Edit the START_X, START_Y, GOAL_X, and GOAL_Y right before the ros2 service call
+
+```bash
+cd /home/ubuntu/urc_container/rover_ws &&
+source /opt/ros/humble/setup.bash &&
+source install/setup.bash &&
+START_X=0.0 START_Y=0.0 GOAL_X=7 GOAL_Y=-3.0 &&
+ros2 service call /plan urc_msgs/srv/GeneratePlan \
+  "{start: {header: {frame_id: map}, pose: {position: {x: $START_X, y: $START_Y, z: 0.0}, orientation: {w: 1.0}}}, goal: {header: {frame_id: map}, pose: {position: {x: $GOAL_X, y: $GOAL_Y, z: 0.0}, orientation: {w: 1.0}}}}"
+```
+
+*Add more obstacles*
+Paste the create -file lines for the cubes, rename them and choose their coords on the map
+
+```bash
+cd /home/ubuntu/urc_container/rover_ws &&
+source /opt/ros/humble/setup.bash &&
+source install/setup.bash &&
+CUBE_SDF="$(ros2 pkg prefix urc_hw_description)/share/urc_hw_description/world/obstacles/large_cube.sdf" &&
+ros2 run ros_gz_sim create -file "$CUBE_SDF" -name cube_obstacle_2 -x 5.0 -y 2.5 -z 1.0 &&
+ros2 run ros_gz_sim create -file "$CUBE_SDF" -name cube_obstacle_3 -x 7.5 -y -2.5 -z 1.0
+```
+
+## 11. Shut down
 
 Press `Ctrl+C` in Browser Terminals 4, 3, 2, and 1. Close the browser desktop
 when all ROS processes have stopped.

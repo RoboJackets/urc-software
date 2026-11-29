@@ -180,3 +180,4 @@ _codeql_detected_source_root
 urc_state_machine/.DS_Store
 yolo26n-pose.onnx
 yolo26n-pose.pt
+.DS_Store

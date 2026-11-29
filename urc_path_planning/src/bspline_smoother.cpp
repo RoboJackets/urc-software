@@ -28,6 +28,7 @@ double distance(const Point & first, const Point & second) { //distance of chang
 }
 
 Point interpolate(const Point & first, const Point & second, double ratio) { //interpolates
+
   Point point;
   point.x = first.x + ratio * (second.x - first.x);
   point.y = first.y + ratio * (second.y - first.y);
@@ -38,7 +39,6 @@ Point interpolate(const Point & first, const Point & second, double ratio) { //i
 std::vector<double> createClampedUniformKnots(std::size_t control_point_count) { //
   const std::size_t knot_count = control_point_count + kDegree + 1;
   std::vector<double> knots(knot_count, 0.0);
-
   for (std::size_t index = kDegree + 1; index < control_point_count; ++index) {
     knots[index] = static_cast<double>(index - kDegree) /
       static_cast<double>(control_point_count - kDegree);
@@ -196,21 +196,21 @@ BSplineSmoother::BSplineSmoother(BSplineParameters parameters)
 nav_msgs::msg::Path BSplineSmoother::smooth(
   const nav_msgs::msg::Path & control_path) const
 {
-  if (control_path.poses.size() < kMinimumControlPoints) {
+  if (control_path.poses.size() < kMinimumControlPoints) { //checks if there are enough points to work with (needs a min of 4 points)
     return control_path;
   }
 
-  std::vector<Point> control_points;
-  control_points.reserve(control_path.poses.size());
-  for (const auto & pose : control_path.poses) {
-    control_points.push_back(pose.pose.position);
+  std::vector<Point> control_points; //empty array of control points
+  control_points.reserve(control_path.poses.size()); //expands the size of the control points to the amount of control points that exist
+  for (const auto & pose : control_path.poses) { //populates the array with all of the positions of the control points
+    control_points.push_back(pose.pose.position); //the individual action of dropping a new position at the end of the array
   }
 
-  const std::vector<double> knots = createClampedUniformKnots(control_points.size());
+  const std::vector<double> knots = createClampedUniformKnots(control_points.size()); //our function
   const std::vector<Point> dense_curve = evaluateDenseCurve(control_points, knots);
   const std::vector<Point> samples =
     resampleByArcLength(dense_curve, parameters_.sample_spacing);
-  if (samples.size() < 2) {
+  if (samples.size() < 2) { //another size check
     return control_path;
   }
 
