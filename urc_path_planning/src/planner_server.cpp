@@ -3,8 +3,6 @@
 #include <rclcpp/rclcpp.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 
-#include <stdexcept>
-
 #include "urc_path_planning/planner_server.hpp"
 #include "urc_path_planning/astar.hpp"
 #include "urc_path_planning/bspline_smoother.hpp"

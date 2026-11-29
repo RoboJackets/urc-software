@@ -11,24 +11,27 @@
 #include <geometry_msgs/msg/point.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 
-namespace urc_path_planning {
-namespace {
+namespace urc_path_planning
+{
+namespace
+{
 using Point = geometry_msgs::msg::Point;
 
-constexpr std::size_t kDegree = 3; //
-constexpr std::size_t kMinimumControlPoints = kDegree + 1; //
-constexpr std::size_t kDenseSamplesPerSpan = 20; //
-constexpr double kEpsilon = 1e-9; //
+constexpr std::size_t kDegree = 3;
+constexpr std::size_t kMinimumControlPoints = kDegree + 1;
+constexpr std::size_t kDenseSamplesPerSpan = 20;
+constexpr double kEpsilon = 1e-9;
 
-double distance(const Point & first, const Point & second) { //distance of change between the previous point and the new point
+double distance(const Point & first, const Point & second)
+{
   const double delta_x = second.x - first.x;
   const double delta_y = second.y - first.y;
   const double delta_z = second.z - first.z;
   return std::sqrt(delta_x * delta_x + delta_y * delta_y + delta_z * delta_z);
 }
 
-Point interpolate(const Point & first, const Point & second, double ratio) { //interpolates
-
+Point interpolate(const Point & first, const Point & second, double ratio)
+{
   Point point;
   point.x = first.x + ratio * (second.x - first.x);
   point.y = first.y + ratio * (second.y - first.y);
@@ -36,7 +39,8 @@ Point interpolate(const Point & first, const Point & second, double ratio) { //i
   return point;
 }
 
-std::vector<double> createClampedUniformKnots(std::size_t control_point_count) { //
+std::vector<double> createClampedUniformKnots(std::size_t control_point_count)
+{
   const std::size_t knot_count = control_point_count + kDegree + 1;
   std::vector<double> knots(knot_count, 0.0);
   for (std::size_t index = kDegree + 1; index < control_point_count; ++index) {
@@ -51,7 +55,8 @@ std::vector<double> createClampedUniformKnots(std::size_t control_point_count) {
 std::size_t findKnotSpan(
   double parameter,
   std::size_t control_point_count,
-  const std::vector<double> & knots) {
+  const std::vector<double> & knots)
+{
   if (parameter >= 1.0) {
     return control_point_count - 1;
   }
@@ -68,7 +73,8 @@ std::size_t findKnotSpan(
 Point evaluateCurve(
   double parameter,
   const std::vector<Point> & control_points,
-  const std::vector<double> & knots) {
+  const std::vector<double> & knots)
+{
   if (parameter >= 1.0) {
     return control_points.back();
   }
@@ -196,21 +202,21 @@ BSplineSmoother::BSplineSmoother(BSplineParameters parameters)
 nav_msgs::msg::Path BSplineSmoother::smooth(
   const nav_msgs::msg::Path & control_path) const
 {
-  if (control_path.poses.size() < kMinimumControlPoints) { //checks if there are enough points to work with (needs a min of 4 points)
+  if (control_path.poses.size() < kMinimumControlPoints) {
     return control_path;
   }
 
-  std::vector<Point> control_points; //empty array of control points
-  control_points.reserve(control_path.poses.size()); //expands the size of the control points to the amount of control points that exist
-  for (const auto & pose : control_path.poses) { //populates the array with all of the positions of the control points
-    control_points.push_back(pose.pose.position); //the individual action of dropping a new position at the end of the array
+  std::vector<Point> control_points;
+  control_points.reserve(control_path.poses.size());
+  for (const auto & pose : control_path.poses) {
+    control_points.push_back(pose.pose.position);
   }
 
-  const std::vector<double> knots = createClampedUniformKnots(control_points.size()); //our function
+  const std::vector<double> knots = createClampedUniformKnots(control_points.size());
   const std::vector<Point> dense_curve = evaluateDenseCurve(control_points, knots);
   const std::vector<Point> samples =
     resampleByArcLength(dense_curve, parameters_.sample_spacing);
-  if (samples.size() < 2) { //another size check
+  if (samples.size() < 2) {
     return control_path;
   }
 

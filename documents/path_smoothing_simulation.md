@@ -151,7 +151,7 @@ ros2 service call /plan urc_msgs/srv/GeneratePlan \
 
 Save a screenshot of the gradient-descent path as the B-spline baseline.
 
-## 7. Display the B-Spline path
+## 8. Display the B-spline-only path
 
 Reuse **Browser Terminal 4**:
 
@@ -167,7 +167,7 @@ ros2 service call /plan urc_msgs/srv/GeneratePlan \
   "{start: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0, z: 0.0}, orientation: {w: 1.0}}}, goal: {header: {frame_id: map}, pose: {position: {x: 4.5, y: 0.0, z: 0.0}, orientation: {w: 1.0}}}}"
 ```
 
-## 8. Display the gradient-descent and B-spline path
+## 9. Display the gradient-descent and B-spline path
 
 Reuse **Browser Terminal 4**:
 
@@ -175,6 +175,8 @@ Reuse **Browser Terminal 4**:
 cd /home/ubuntu/urc_container/rover_ws &&
 source /opt/ros/humble/setup.bash &&
 source install/setup.bash &&
+ros2 param set /planner_server smoothing.data_weight 0.45 &&
+ros2 param set /planner_server smoothing.smoothness_weight 0.2 &&
 ros2 param set /planner_server smoothing.bspline.sample_spacing 0.1 &&
 ros2 param set /planner_server smoothing.bspline.enabled true &&
 ros2 service call /plan urc_msgs/srv/GeneratePlan \
@@ -189,7 +191,7 @@ shows only the latest path.
 The smoothing pipeline does not yet perform post-smoothing costmap validation,
 so use these paths only in simulation.
 
-## 9. Extras
+## 10. Extras
 
 *See rover move*
 
@@ -210,7 +212,7 @@ Edit the START_X, START_Y, GOAL_X, and GOAL_Y right before the ros2 service call
 cd /home/ubuntu/urc_container/rover_ws &&
 source /opt/ros/humble/setup.bash &&
 source install/setup.bash &&
-START_X=0.0 START_Y=0.0 GOAL_X=7 GOAL_Y=-3.0 &&
+START_X=0.0 START_Y=0.0 GOAL_X=1 GOAL_Y=0.5 &&
 ros2 service call /plan urc_msgs/srv/GeneratePlan \
   "{start: {header: {frame_id: map}, pose: {position: {x: $START_X, y: $START_Y, z: 0.0}, orientation: {w: 1.0}}}, goal: {header: {frame_id: map}, pose: {position: {x: $GOAL_X, y: $GOAL_Y, z: 0.0}, orientation: {w: 1.0}}}}"
 ```
@@ -223,8 +225,8 @@ cd /home/ubuntu/urc_container/rover_ws &&
 source /opt/ros/humble/setup.bash &&
 source install/setup.bash &&
 CUBE_SDF="$(ros2 pkg prefix urc_hw_description)/share/urc_hw_description/world/obstacles/large_cube.sdf" &&
-ros2 run ros_gz_sim create -file "$CUBE_SDF" -name cube_obstacle_2 -x 5.0 -y 2.5 -z 1.0 &&
-ros2 run ros_gz_sim create -file "$CUBE_SDF" -name cube_obstacle_3 -x 7.5 -y -2.5 -z 1.0
+ros2 run ros_gz_sim create -file "$CUBE_SDF" -name cube_obstacle_2 -x 5.0 -y 3.5 -z 1.0 &&
+ros2 run ros_gz_sim create -file "$CUBE_SDF" -name cube_obstacle_3 -x 8 -y -2.5 -z 1.0
 ```
 
 ## 11. Shut down
