@@ -10,7 +10,7 @@ namespace ground_truth
 {
 
 GroundTruth::GroundTruth(const rclcpp::NodeOptions & options)
-  : rclcpp::Node("ground_truth", options)
+: rclcpp::Node("ground_truth", options)
 {
   const auto tf_topic = declare_parameter<std::string>("tf_topic", "/ground_truth_pose");
   const auto odom_topic =
@@ -31,8 +31,7 @@ GroundTruth::GroundTruth(const rclcpp::NodeOptions & options)
 
 void GroundTruth::handleTransforms(const tf2_msgs::msg::TFMessage::SharedPtr msg) const
 {
-  if (!odom_publisher_ || msg->transforms.empty())
-  {
+  if (!odom_publisher_ || msg->transforms.empty()) {
     return;
   }
 
