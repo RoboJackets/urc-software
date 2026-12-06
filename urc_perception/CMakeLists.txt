@@ -10,7 +10,9 @@ find_package(std_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(urc_msgs REQUIRED)
 find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
 find_package(tf2_sensor_msgs REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(pcl_conversions REQUIRED)
@@ -19,6 +21,7 @@ find_package(PCL 1.10 REQUIRED)
 find_package(grid_map_core REQUIRED)
 find_package(grid_map_ros REQUIRED)
 find_package(grid_map_msgs REQUIRED)
+find_package(grid_map_visualization REQUIRED)
 find_package(grid_map_pcl REQUIRED)
 find_package(grid_map_cv REQUIRED)
 find_package(Eigen3 REQUIRED)
@@ -26,8 +29,6 @@ find_package(filters REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core)
 find_package(cv_bridge REQUIRED)
-find_package(tf2_ros REQUIRED)
-find_package(urc_msgs REQUIRED)
 
 add_library(detection_localizer SHARED
   src/detection_projection.cpp
@@ -99,10 +100,17 @@ set(dependencies
   grid_map_core
   grid_map_ros
   grid_map_msgs
+  grid_map_visualization
   grid_map_pcl
   grid_map_cv
   filters
   pluginlib
+)
+
+add_executable(spiral_search_server
+  src/spiral_search_server.cpp
+  src/spiral_search.cpp
+  src/traversability_router.cpp
 )
 
 ament_target_dependencies(${PROJECT_NAME}
@@ -111,6 +119,12 @@ ament_target_dependencies(${PROJECT_NAME}
 
 ament_target_dependencies(urc_perception_filters
   ${dependencies}
+)
+
+ament_target_dependencies(spiral_search_server
+  ${dependencies}
+  tf2_ros
+  urc_msgs
 )
 
 rclcpp_components_register_node(
@@ -124,6 +138,12 @@ install(
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin
+)
+
+# Install spiral search executable
+install(
+  TARGETS spiral_search_server
+  DESTINATION lib/${PROJECT_NAME}
 )
 
 # Install launch files.
