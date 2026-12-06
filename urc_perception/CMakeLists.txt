@@ -25,6 +25,40 @@ find_package(grid_map_cv REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(filters REQUIRED)
 find_package(pluginlib REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS core)
+find_package(cv_bridge REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(urc_msgs REQUIRED)
+
+add_library(detection_localizer SHARED
+  src/detection_projection.cpp
+  src/detection_localizer.cpp
+)
+target_include_directories(detection_localizer PUBLIC include)
+ament_target_dependencies(detection_localizer
+  rclcpp
+  rclcpp_components
+  sensor_msgs
+  geometry_msgs
+  tf2
+  tf2_ros
+  tf2_geometry_msgs
+  cv_bridge
+  urc_msgs
+)
+target_link_libraries(detection_localizer ${OpenCV_LIBS})
+
+rclcpp_components_register_node(
+  detection_localizer
+  PLUGIN "urc_perception::DetectionLocalizer"
+  EXECUTABLE ${PROJECT_NAME}_DetectionLocalizer
+)
+
+install(TARGETS detection_localizer
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION lib/${PROJECT_NAME}
+)
 
 
 add_compile_options(-Wno-enum-constexpr-conversion)
@@ -40,12 +74,12 @@ add_definitions(${PCL_DEFINITIONS})
 
 # Library creation
 add_library(${PROJECT_NAME} SHARED
-  src/elevation_mapping.cpp
   src/traversability_mapping.cpp
 )
 
-add_library(gaussian_filter SHARED
-  src/GaussianFilter.cpp
+add_library(urc_perception_filters SHARED
+  src/footprint_inflation_filter.cpp
+  src/traversability_cost_filter.cpp
 )
 
 target_link_libraries(${PROJECT_NAME}
@@ -77,14 +111,8 @@ ament_target_dependencies(${PROJECT_NAME}
   ${dependencies}
 )
 
-ament_target_dependencies(gaussian_filter
+ament_target_dependencies(urc_perception_filters
   ${dependencies}
-)
-
-rclcpp_components_register_node(
-  ${PROJECT_NAME}
-  PLUGIN "urc_perception::ElevationMapping"
-  EXECUTABLE ${PROJECT_NAME}_ElevationMapping
 )
 
 rclcpp_components_register_node(
@@ -94,7 +122,7 @@ rclcpp_components_register_node(
 )
 
 install(
-  TARGETS gaussian_filter
+  TARGETS urc_perception_filters
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin
@@ -107,8 +135,19 @@ install(
 )
 
 install(
+  DIRECTORY include/
+  DESTINATION include
+)
+
+install(
   FILES filter_plugins.xml
   DESTINATION share/${PROJECT_NAME}
+)
+
+install(PROGRAMS
+  scripts/aruco_detector.py
+  scripts/yolo_detector.py
+  DESTINATION lib/${PROJECT_NAME}
 )
 
 # Install library
@@ -118,6 +157,14 @@ install(TARGETS
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
+
+install(
+  DIRECTORY config launch models
+  DESTINATION share/${PROJECT_NAME}/
+)
+
+
+
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
@@ -131,7 +178,9 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-ament_export_libraries(gaussian_filter)
+ament_export_include_directories(include)
+ament_export_libraries(urc_perception_filters)
 ament_export_dependencies(${dependencies})
 pluginlib_export_plugin_description_file(filters filter_plugins.xml)
+
 ament_package()

@@ -3,7 +3,6 @@ project(urc_bringup)
 
 include(../cmake/default_settings.cmake)
 
-# find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
@@ -79,6 +78,8 @@ install(
   launch
   config
   models
+  rviz
+  models
   DESTINATION share/${PROJECT_NAME}/
 )
 
@@ -107,12 +108,5 @@ if(BUILD_TESTING)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
 endif()
-
-ament_export_include_directories(msg)
-
-ament_export_include_directories(include)
-
-ament_export_libraries(${PROJECT_NAME})
-ament_export_dependencies(${dependencies})
 
 ament_package()
