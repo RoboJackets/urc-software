@@ -1,5 +1,8 @@
 # URC Perception
 
+For YOLO detection, 3D localization, interfaces, and debugging rationale, see
+the [YOLO engineering guide](read.md).
+
 `urc_perception` owns terrain mapping and camera-based perception components
 used by autonomous rover behaviors.
 

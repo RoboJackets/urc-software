@@ -31,7 +31,7 @@ def generate_launch_description():
 
     simulation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(bringup_share, "launch", "sim.launch.py")),
-        launch_arguments={"autonomy": "false"}.items(),
+        launch_arguments={"autonomy": "false", "publish_ground_truth_tf": "false"}.items(),
     )
     # The demo route has no ArUco markers, so route missions complete on the coordinate
     autonomy = IncludeLaunchDescription(

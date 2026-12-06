@@ -85,6 +85,7 @@ ros_dependencies=(
     ros-humble-grid-map-ros
     ros-humble-grid-map-rviz-plugin
     ros-humble-grid-map-visualization
+    ros-humble-gtsam
     ros-humble-gz-ros2-control
     ros-humble-hardware-interface
     ros-humble-joint-state-broadcaster

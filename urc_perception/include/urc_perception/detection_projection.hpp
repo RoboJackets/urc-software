@@ -30,16 +30,16 @@ struct PixelBox
 // `box`. `core_fraction` in (0, 1] is the kept width/height share; box edges are mostly
 // background. Returns nullopt when the core has no valid depth.
 std::optional<double> medianCoreDepth(
-  const cv::Mat &depth_m, 
-  const PixelBox &box, 
+  const cv::Mat &depth_m,
+  const PixelBox &box,
   double core_fraction
 );
 
 // Back-projects the centre of `box` at `depth_m` into the camera optical frame
 // (x right, y down, z forward), in metres.
 cv::Point3d deprojectBoxCenter(
-  const PinholeIntrinsics &intrinsics, 
-  const PixelBox &box, 
+  const PinholeIntrinsics &intrinsics,
+  const PixelBox &box,
   double depth_m
 );
 

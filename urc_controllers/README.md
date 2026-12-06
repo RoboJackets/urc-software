@@ -26,7 +26,13 @@ standalone executables. Their plugin names are defined in
 - The swerve controller requires `module_x`, `module_y`, and `wheel_radius`, plus
   velocity and position interfaces for the `FL`, `FR`, `BL`, and `BR` modules.
 
-Start the standalone rocker PID through bringup:
+The simulation starts the rocker loop automatically. `RockerTfBroadcaster`
+publishes a signed mean joint angle in radians; despite its historical name,
+it publishes no TF and does not overwrite Gazebo poses. The PID outputs ordered
+left/right joint efforts through `rocker_effort_controller`.
+
+To run the PID separately when a pitch publisher and effort controller already
+exist (do not start a duplicate alongside the simulation):
 
 ```bash
 ros2 launch urc_bringup rocker_effort_pid.launch.py

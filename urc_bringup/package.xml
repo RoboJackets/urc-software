@@ -19,21 +19,35 @@
   <depend>urc_state_machine</depend>
   <depend>urc_trajectory_following</depend>
   <depend>ros_gz</depend>
-  <depend>effort_controllers</depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>forward_command_controller</exec_depend>
+  <depend>effort_controllers</depend>
   <exec_depend>cv_bridge</exec_depend>
   <exec_depend>image_transport</exec_depend>
-  <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-opencv</exec_depend>
   <exec_depend>tf2_geometry_msgs</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <depend>grid_map_rviz_plugin</depend>
-  <depend>urc_slam</depend>
+  <exec_depend>grid_map_visualization</exec_depend>
 
+  <exec_depend>rqt_gui</exec_depend>
+  <exec_depend>rqt_joint_trajectory_controller</exec_depend>
+  <exec_depend>joint_trajectory_controller</exec_depend>
+  <exec_depend>cartesian_controller_simulation</exec_depend>
+  <exec_depend>cartesian_motion_controller</exec_depend>
+
+  <depend>urc_slam</depend>
   <exec_depend>rviz2</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
   <export>

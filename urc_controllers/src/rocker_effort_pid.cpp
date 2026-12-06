@@ -1,6 +1,8 @@
 #include "urc_controllers/rocker_effort_pid.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <stdexcept>
 
 namespace urc_controllers
 {
@@ -8,7 +10,6 @@ namespace urc_controllers
 RockerEffortPid::RockerEffortPid(const rclcpp::NodeOptions & options)
 : rclcpp::Node("rocker_effort_pid", options)
 {
-  // Parameters
   pitch_topic_ = declare_parameter<std::string>("pitch_topic", "/rocker/pitch_raw");
   command_topic_ = declare_parameter<std::string>(
     "command_topic",
@@ -22,6 +23,16 @@ RockerEffortPid::RockerEffortPid(const rclcpp::NodeOptions & options)
   pitch_target_ = declare_parameter<double>("pitch_target", pitch_target_);
 
   min_spin_effort_ = declare_parameter<double>("min_spin_effort", min_spin_effort_);
+
+  if (pitch_topic_.empty() || command_topic_.empty() ||
+    !std::isfinite(kp_) || !std::isfinite(ki_) || !std::isfinite(kd_) ||
+    !std::isfinite(pitch_target_) || !std::isfinite(effort_limit_) ||
+    !std::isfinite(i_clamp_) || !std::isfinite(min_spin_effort_) ||
+    effort_limit_ <= 0.0 || i_clamp_ < 0.0 || min_spin_effort_ < 0.0 ||
+    min_spin_effort_ > effort_limit_)
+  {
+    throw std::invalid_argument("Invalid rocker PID topics, gains, or effort limits");
+  }
 
   cmd_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>(command_topic_, 10);
 
@@ -43,6 +54,10 @@ RockerEffortPid::RockerEffortPid(const rclcpp::NodeOptions & options)
 void RockerEffortPid::onPitch(const std_msgs::msg::Float64::SharedPtr msg)
 {
   const double pitch_meas_raw = msg->data;
+  if (!std::isfinite(pitch_meas_raw)) {
+    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000, "Ignoring nonfinite rocker pitch");
+    return;
+  }
 
   const double error = (pitch_target_ - pitch_meas_raw);
 
@@ -50,7 +65,10 @@ void RockerEffortPid::onPitch(const std_msgs::msg::Float64::SharedPtr msg)
   double dt = 0.0;
   if (last_stamp_.nanoseconds() != 0) {
     dt = (stamp - last_stamp_).seconds();
-    if (dt < 0.0) {dt = 0.0;}
+    if (dt < 0.0) {
+      integ_error_ = 0.0;
+      dt = 0.0;
+    }
   }
   last_stamp_ = stamp;
 

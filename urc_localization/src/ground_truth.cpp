@@ -1,7 +1,10 @@
 #include "urc_localization/ground_truth.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
+#include <stdexcept>
+#include <utility>
 #include <geometry_msgs/msg/pose.hpp>
 #include <tf2/LinearMath/Matrix3x3.h>
 #include <tf2/LinearMath/Quaternion.h>
@@ -13,6 +16,7 @@ namespace
 {
 // Matches SLAM's start condition: the rover spawns in the air and settles, so
 // the origin is taken only after the pose has been still for this long
+constexpr double kMinQuaternionNormSquared = 1e-12;
 constexpr double kSettledWindowS = 1.0;
 constexpr double kSettledMaximumTranslationM = 0.02;
 constexpr double kSettledMaximumRotationRad = 0.05;
@@ -27,6 +31,17 @@ GroundTruth::GroundTruth(const rclcpp::NodeOptions & options)
   target_child_frame_ = declare_parameter<std::string>("target_child_frame", "walli");
   odom_frame_id_ = declare_parameter<std::string>("odom_frame_id", "map");
   base_frame_id_ = declare_parameter<std::string>("base_frame_id", "walli");
+  world_frame_id_ = declare_parameter<std::string>("world_frame_id", "world");
+  tf_base_frame_id_ = declare_parameter<std::string>("tf_base_frame_id", "base_link");
+  const auto publish_tf = declare_parameter<bool>("publish_tf", false);
+  if (target_child_frame_.empty() || odom_frame_id_.empty() || base_frame_id_.empty() ||
+    world_frame_id_.empty() || tf_base_frame_id_.empty() || world_frame_id_ == tf_base_frame_id_)
+  {
+    throw std::invalid_argument("Ground-truth frame names must be nonempty and TF frames distinct");
+  }
+  if (publish_tf) {
+    tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+  }
   // Publish relative to the first pose with the same convention as SLAM's map
   // frame: start position at the origin, start heading along +x, and absolute
   // roll and pitch kept
@@ -59,7 +74,35 @@ void GroundTruth::handleTransforms(const tf2_msgs::msg::TFMessage::SharedPtr msg
     return;
   }
 
-  const auto & target_tf = *matching_target;
+  auto target_tf = *matching_target;
+  // Gazebo Pose_V may omit individual timestamps; use the simulation clock.
+  if (target_tf.header.stamp.sec == 0 && target_tf.header.stamp.nanosec == 0) {
+    target_tf.header.stamp = now();
+    if (target_tf.header.stamp.sec == 0 && target_tf.header.stamp.nanosec == 0) {
+      return;
+    }
+  }
+  const auto & p = target_tf.transform.translation;
+  auto & q = target_tf.transform.rotation;
+  tf2::Quaternion quaternion(q.x, q.y, q.z, q.w);
+  if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
+    !std::isfinite(q.x) || !std::isfinite(q.y) || !std::isfinite(q.z) || !std::isfinite(q.w) ||
+    !std::isfinite(quaternion.length2()) || quaternion.length2() < kMinQuaternionNormSquared)
+  {
+    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000, "Invalid ground-truth pose ignored");
+    return;
+  }
+  quaternion.normalize();
+  q.x = quaternion.x();
+  q.y = quaternion.y();
+  q.z = quaternion.z();
+  q.w = quaternion.w();
+  if (tf_broadcaster_) {
+    auto world_target = target_tf;
+    world_target.header.frame_id = world_frame_id_;
+    world_target.child_frame_id = tf_base_frame_id_;
+    tf_broadcaster_->sendTransform(world_target);
+  }
 
   const auto & translation = target_tf.transform.translation;
   const auto & rotation = target_tf.transform.rotation;

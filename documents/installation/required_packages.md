@@ -24,3 +24,16 @@ rosdep install --from-paths src --ignore-src -r -y
 
 Run the `rosdep install` command again after pulling changes that modify a
 `package.xml`. Docker users should run it inside the development container.
+
+The SLAM package requires the GTSAM development library (`ros-humble-gtsam`).
+A CMake error about missing `GTSAMConfig.cmake` means this dependency is absent
+or its installation prefix is not sourced. On the supported Humble setup:
+
+```bash
+sudo apt update
+sudo apt install ros-humble-gtsam
+source /opt/ros/humble/setup.bash
+```
+
+Keep `grid_map_visualization` installed for the autonomy launch even though it
+is not a compile-time dependency of the perception library.

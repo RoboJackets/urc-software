@@ -145,7 +145,7 @@ class YoloDetector(Node):
         for x1, y1, x2, y2, confidence, class_id in detections:
             cv2.rectangle(annotated, (round(x1), round(y1)), (round(x2), round(y2)), DEBUG_COLOR, 2)
             cv2.putText(annotated, f'{self.class_name(class_id)} {confidence:.2f}', (round(x1), max(round(y1) - 4, 12)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, DEBUG_COLOR, 2)
-        
+
         debug_msg = self.bridge.cv2_to_imgmsg(annotated, encoding='bgr8')
         debug_msg.header = header
         self.debug_pub.publish(debug_msg)

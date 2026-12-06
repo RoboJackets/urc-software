@@ -15,6 +15,17 @@
   gz_type_name: "ignition.msgs.IMU"
   direction: GZ_TO_ROS
 
+- ros_topic_name: "/gripper/left_contact"
+  gz_topic_name: "/gripper/left_contact"
+  ros_type_name: "ros_gz_interfaces/msg/Contacts"
+  gz_type_name: "ignition.msgs.Contacts"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/gripper/right_contact"
+  gz_topic_name: "/gripper/right_contact"
+  ros_type_name: "ros_gz_interfaces/msg/Contacts"
+  gz_type_name: "ignition.msgs.Contacts"
+  direction: GZ_TO_ROS
 
 #- ros_topic_name: "/tf"
 #  gz_topic_name: "/world/leo_marsyard/pose/info"
@@ -39,17 +50,6 @@
   gz_type_name: "ignition.msgs.Pose_V"
   direction: GZ_TO_ROS
 - ros_topic_name: "/camera/image_raw"
-  gz_topic_name: "/camera/image_raw"
-  ros_type_name: "sensor_msgs/msg/Image"
-  gz_type_name: "ignition.msgs.Image"
-  direction: GZ_TO_ROS
-- ros_topic_name: "/camera/camera_info"
-  gz_topic_name: "/camera/camera_info"
-  ros_type_name: "sensor_msgs/msg/CameraInfo"
-  gz_type_name: "ignition.msgs.CameraInfo"
-  direction: GZ_TO_ROS
-
-- ros_topic_name: "/camera/image_raw"
   gz_topic_name: "/camera/image"
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "ignition.msgs.Image"
@@ -64,4 +64,3 @@
   ros_type_name: "sensor_msgs/msg/CameraInfo"
   gz_type_name: "ignition.msgs.CameraInfo"
   direction: GZ_TO_ROS
-
