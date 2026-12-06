@@ -69,7 +69,7 @@ Use one path per recognition event to avoid duplicate FOLLOW delivery.
 The input is a BGR-convertible `sensor_msgs/Image` on `image_topic`, defaulting
 to `/camera/camera/color/image_raw`, with sensor-data QoS. A compatible YOLO pose
 ONNX model must already exist at the absolute `model_path`. Use the
-[validated model download and checksum](follow_gesture_model.md). Export models
+[bundled model](follow_gesture_model.md). Export models
 offline; the camera itself is not converted to ONNX. See the
 [package usage](../README.md#follow-gesture-recognition) for environment setup.
 

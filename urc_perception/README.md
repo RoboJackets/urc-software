@@ -85,21 +85,19 @@ The pinned NumPy, OpenCV, ONNX, and `ml-dtypes` versions preserve Humble
 `cv_bridge` compatibility. Installing the CPU PyTorch wheels first avoids pulling
 CUDA dependencies. The recognition launch disables Ultralytics automatic package
 installation so inference cannot silently replace these versions. Activate this
-environment in each recognition terminal; model artifacts are supplied
-separately and are not installed by this package.
+environment in each recognition terminal.
 
-Download the exact validated ONNX model and verify its checksum using
-[`docs/follow_gesture_model.md`](docs/follow_gesture_model.md). This uses an
-immutable URL from the earlier published commit; no re-export is necessary.
+The checkout includes the [validated ONNX model](docs/follow_gesture_model.md)
+at `models/yolo26n-pose.onnx`. No separate download or export is required.
 
-Start the camera and recognition node in separate sourced terminals. The model
-path must be absolute because model artifacts are not installed by this package:
+From the ROS workspace root (`rover_ws`, with the repository in `src`), start the
+camera and recognition node in separate sourced terminals:
 
 ```bash
 ros2 launch urc_perception d435i.launch.py
 
 ros2 launch urc_perception follow_gesture_recognition.launch.py \
-  model_path:=/absolute/path/to/yolo26n-pose.onnx
+  model_path:="$(pwd)/src/models/yolo26n-pose.onnx"
 ```
 
 Before sending a goal, confirm the camera topic and action server are available:
