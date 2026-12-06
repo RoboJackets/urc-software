@@ -1,5 +1,6 @@
 .devcontainer/
 .DS_Store
+/documents/merge-decisions/
 /yolo26n-pose.onnx
 /yolo26n-pose.pt
 
