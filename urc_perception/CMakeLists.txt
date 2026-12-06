@@ -93,6 +93,7 @@ set(dependencies
   sensor_msgs
   geometry_msgs
   tf2
+  tf2_ros
   tf2_sensor_msgs
   tf2_geometry_msgs
   nav_msgs
