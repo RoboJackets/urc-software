@@ -96,7 +96,9 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "aruco_refinement", default_value="true",
-                description="Require an ArUco marker (with spiral search) to complete route missions",
+                description=(
+                    "Require an ArUco marker (with spiral search) to complete route missions"
+                ),
             ),
             drive_mux_node,
             state_machine_node,
