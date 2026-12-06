@@ -29,8 +29,6 @@ find_package(filters REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core)
 find_package(cv_bridge REQUIRED)
-find_package(tf2_ros REQUIRED)
-find_package(urc_msgs REQUIRED)
 
 add_library(detection_localizer SHARED
   src/detection_projection.cpp
@@ -95,6 +93,7 @@ set(dependencies
   sensor_msgs
   geometry_msgs
   tf2
+  tf2_ros
   tf2_sensor_msgs
   tf2_geometry_msgs
   nav_msgs
