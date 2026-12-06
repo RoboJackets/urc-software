@@ -16,6 +16,7 @@ from launch.substitutions import (
     Command,
     PathJoinSubstitution,
     PythonExpression,
+    TextSubstitution
 )
 from launch_ros.descriptions import ParameterValue
 from ament_index_python.packages import get_package_share_directory
@@ -171,6 +172,53 @@ def generate_launch_description():
         description="Yaw of the rover at spawn",
     )
 
+    add_aruco_tag_arg = DeclareLaunchArgument(
+        "add_aruco_tag",
+        default_value="false",
+        description="Spawn an ArUco test tag in simulation",
+    )
+
+    aruco_tag_x_arg = DeclareLaunchArgument(
+        "aruco_tag_x",
+        # The camera optical frame points toward positive X at rover_yaw=0.
+        default_value="4.0",
+        description="X position for ArUco tag",
+    )
+
+    aruco_tag_y_arg = DeclareLaunchArgument(
+        "aruco_tag_y",
+        default_value="0.0",
+        description="Y position for ArUco tag",
+    )
+
+    aruco_tag_z_arg = DeclareLaunchArgument(
+        "aruco_tag_z",
+        # Keep the visual above the uneven Marsyard surface. It is still in
+        # the camera's vertical field of view at the default 4 m distance.
+        default_value="2.0",
+        description="Z position for the marker base above the terrain",
+    )
+
+    aruco_tag_yaw_arg = DeclareLaunchArgument(
+        "aruco_tag_yaw",
+        # Face the marker toward the camera looking from negative X.
+        # default_value="0.0",
+        default_value="1.57079632679",
+        description="Yaw of the ArUco tag in radians",
+    )
+
+    rover_yaw_arg = DeclareLaunchArgument(
+        "rover_yaw",
+        default_value="0.0",
+        description="Yaw of the rover at spawn",
+    )
+
+    # rover_z_arg = DeclareLaunchArgument(
+    #     "rover_z",
+    #     default_value="0.60",
+    #     description="Rover base-link height at spawn; 0.60 m places its wheels on level ground",
+    # )
+
     world_filename = LaunchConfiguration("world")
     walli_xacro_config = LaunchConfiguration("walli_xacro")
     cube_x = LaunchConfiguration("cube_x")
@@ -221,6 +269,38 @@ def generate_launch_description():
         name="DISPLAY",
         value=os.environ.get("DISPLAY") or ":1",
     )
+    urc_bringup_model_dir = os.path.join(path_urc_bringup, "models")
+    urc_hw_model_dir = os.path.join(path_urc_hw_description, "models")
+    urc_hw_world_dir = os.path.join(path_urc_hw_description, "world")
+    gazebo_resource_path = os.pathsep.join(
+        [
+            urc_bringup_model_dir,
+            urc_hw_model_dir,
+            urc_hw_world_dir,
+            os.environ.get("GZ_SIM_RESOURCE_PATH", ""),
+        ]
+    )
+    gz_sim = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(path_ros_gazebo_sim, "launch", "gz_sim.launch.py")),
+        launch_arguments={"gz_args": ["-r ", world_path]}.items(),
+    )
+
+    set_gz_resource_path = SetEnvironmentVariable(
+        name="GZ_SIM_RESOURCE_PATH",
+        value=gazebo_resource_path,
+    )
+    set_ign_resource_path = SetEnvironmentVariable(
+        name="IGN_GAZEBO_RESOURCE_PATH",
+        value=gazebo_resource_path,
+    )
+    set_fastdds_no_shm = SetEnvironmentVariable(
+        name="FASTDDS_BUILTIN_TRANSPORTS",
+        value="UDPv4",
+    )
+    set_display = SetEnvironmentVariable(
+        name="DISPLAY",
+        value=os.environ.get("DISPLAY") or ":1",
+    )
 
     robot_urdf_file = ParameterValue(
         Command(["xacro ", walli_xacro_config, " use_sim:=", "true"]),
@@ -243,14 +323,24 @@ def generate_launch_description():
         parameters=[{"config_file": LaunchConfiguration("bridge_yaml")}],
     )
 
+    # ArUco detector using custom OpenCV Python node
     aruco_detector_node = Node(
         package="urc_bringup",
         executable="aruco_detector.py",
         name="aruco_detector",
         output="log",
+        # Marker IDs are identified directly from the camera image; no ID filter.
         parameters=[
             {
                 "marker_size": 0.375,
+                "target_frame": "base_link",
+                "world_frame": "map",
+                "robot_world_frame": "base_link",
+                # Set if base_link is not the rover's physical center
+                # (center position expressed in base_link: x fwd, y left, z up).
+                "center_offset_xyz": [0.0, 0.0, 0.0],
+                # "auto", "optical" (z-forward) or "ros" (x-forward)
+                "camera_frame_convention": "auto",
                 "use_sim_time": True,
             }
         ],
@@ -326,7 +416,7 @@ def generate_launch_description():
                 "gps_input_topic": "/gps",
                 "gps_output_topic": "/gps/covariances",
             }
-        ],
+        ], 
         output="screen",
     )
 
@@ -363,6 +453,7 @@ def generate_launch_description():
             "-x", "0",
             "-y", "0",
             "-z", "2.0",
+            # "-z", rover_z,
             "-R", "0",
             "-P", "0",
             "-Y", rover_yaw,
@@ -529,6 +620,17 @@ def generate_launch_description():
             rock_pick_yaw_arg,
             set_gz_resource_path,
             set_ign_resource_path,
+            set_display,
+            add_aruco_tag_arg,
+            aruco_tag_x_arg,
+            aruco_tag_y_arg,
+            aruco_tag_z_arg,
+            aruco_tag_yaw_arg,
+            rover_yaw_arg,
+            # rover_z_arg,
+            set_gz_resource_path,
+            set_ign_resource_path,
+            set_fastdds_no_shm,
             set_display,
             gz_sim,
             bridge,

@@ -9,5 +9,5 @@ def generate_launch_description():
         output="screen",
         arguments=["-name", "test", "-x", "0"],
     )
-
+    
     return LaunchDescription([test_node])

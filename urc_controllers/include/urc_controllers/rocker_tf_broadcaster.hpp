@@ -34,6 +34,7 @@ private:
   std::string child_frame_;
 
   bool invert_sign_{true};
+  bool invert_sign_{true};
 
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr js_sub_;
   rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr angle_pub_;
@@ -50,4 +51,4 @@ private:
   int right_index_{-1};
 };
 
-}  // namespace urc_controllers
+}  // namespace urc_bringup

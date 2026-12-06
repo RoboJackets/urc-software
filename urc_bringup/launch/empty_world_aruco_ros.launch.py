@@ -16,14 +16,14 @@ def generate_launch_description():
     path_urc_bringup = get_package_share_directory("urc_bringup")
 
     world_path = os.path.join(path_urc_hw_description, "world", "empty_world.sdf")
-
+    
     # Path to robot URDF xacro file
     walli_xacro = os.path.join(
         path_urc_hw_description,
         "urdf/simplified_swerve",
         "simplified_swerve.urdf.xacro",
     )
-
+    
     # Bridge YAML config
     bridge_yaml = os.path.join(path_urc_bringup, "config", "sim_config.yaml")
 
