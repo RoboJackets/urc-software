@@ -19,6 +19,7 @@ def generate_launch_description():
     trajectory_config = os.path.join(
         pkg_trajectory_following, "config", "pure_pursuit_config.yaml"
     )
+    mpc_config = os.path.join(pkg_trajectory_following, "config", "mpc_config.yaml")
     planner_config = os.path.join(pkg_path_planning, "config", "planner_params.yaml")
 
     mission_config = os.path.join(
@@ -64,7 +65,12 @@ def generate_launch_description():
         package="urc_trajectory_following",
         executable="urc_trajectory_following_FollowerActionServer",
         name="follower_action_server",
-        parameters=[trajectory_config, drive_config, {"use_sim_time": use_sim_time}],
+        parameters=[
+            trajectory_config,
+            mpc_config,
+            drive_config,
+            {"use_sim_time": use_sim_time},
+        ],
         output="screen",
     )
 

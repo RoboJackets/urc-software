@@ -2,8 +2,8 @@
 
 `urc_trajectory_following` owns the `NavigateToWaypoint` action that turns a
 planned path into rover velocity commands. The controller is chosen with the
-`trajectory_controller` parameter: `pure_pursuit` ([Pure Pursuit](src/pure_pursuit/README.md))
-or `lqr` (see [LQR tracking](#lqr-tracking)).
+`trajectory_controller` parameter: `pure_pursuit` ([Pure Pursuit](src/pure_pursuit/README.md)),
+`lqr` (see [LQR tracking](#lqr-tracking)) or `mpc` ([MPC](src/mpc/README.md)).
 
 ## Action behavior
 

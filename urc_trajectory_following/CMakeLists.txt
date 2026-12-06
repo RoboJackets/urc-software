@@ -20,6 +20,8 @@ find_package(tf2 REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(Eigen3 REQUIRED)
+find_package(osqp_vendor REQUIRED)
+find_package(osqp REQUIRED)
 
 include_directories(
   include
@@ -27,6 +29,11 @@ include_directories(
 
 # Library creation
 add_library(${PROJECT_NAME} SHARED
+  src/mpc/mpc_controller.cpp
+  src/mpc/mpc_problem.cpp
+  src/mpc/qp_solver.cpp
+  src/mpc/reference_trajectory.cpp
+  src/mpc/swerve_model.cpp
   src/pure_pursuit/pure_pursuit.cpp
   src/lqr/discrete_lqr.cpp
   src/lqr/path_geometry.cpp
@@ -59,6 +66,7 @@ ament_target_dependencies(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME}
   Eigen3::Eigen
+  osqp::osqp
 )
 
 rclcpp_components_register_node(
@@ -101,6 +109,6 @@ endif()
 ament_export_include_directories(include)
 
 ament_export_libraries(${PROJECT_NAME})
-ament_export_dependencies(${dependencies})
+ament_export_dependencies(${dependencies} Eigen3 osqp_vendor osqp)
 
 ament_package()
