@@ -45,6 +45,15 @@ Simulation gains and topics are in `config/rocker_control.yaml`.
 Use `ros2 launch urc_bringup sim.launch.py --show-args` for the complete set of
 world, robot, controller, and simulation options.
 
+`autonomy_demo.launch.py` adds SLAM (which provides `map → base_link`,
+`/fromLL` and the costmap input) and drives a demo route. To run missions from
+the base-station dashboard instead, disable the demo route and start rosbridge:
+
+```bash
+ros2 launch urc_bringup autonomy_demo.launch.py waypoint_mission:=false rosbridge:=true rviz:=false
+```
+
+
 ### Performance monitoring
 
 Start a labeled performance log with the simulation:

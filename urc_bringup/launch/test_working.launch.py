@@ -50,7 +50,7 @@ def generate_launch_description():
 
     # Load URDF - generate on the fly using xacro
     xacro_file = os.path.join(path_urc_hw_description, "urdf/simplified_swerve/simplified_swerve.urdf.xacro")
-
+    
     robot_urdf_content = ParameterValue(
         Command(["xacro ", xacro_file, " use_sim:=true"]),
         value_type=str,

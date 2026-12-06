@@ -327,6 +327,11 @@ def generate_launch_description():
         parameters=[
             {
                 "marker_size": 0.375,
+                "target_frame": "base_link",
+                "world_frame": "map",
+                "robot_world_frame": "base_link",
+                "center_offset_xyz": [0.0, 0.0, 0.0],
+                "camera_frame_convention": "auto",
                 "use_sim_time": True,
             }
         ],
