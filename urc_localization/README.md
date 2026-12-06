@@ -24,7 +24,7 @@ in [`config/ekf_redemption.yaml`](config/ekf_redemption.yaml).
 | --- | --- |
 | `urc_localization_CovariancesOnImu` | Restamps IMU data and assigns the covariance and `imu_link` frame expected by the filters |
 | `urc_localization_CovariancesOnGps` | Restamps GPS fixes and assigns the covariance and `gps_link` frame expected by NavSat |
-| `urc_localization_GroundTruth` | Publishes planar ground-truth odometry and optional full 3D world TF |
+| `urc_localization_GroundTruth` | Publishes settled-start 3D ground-truth odometry and optional raw world TF |
 | `urc_localization_GpsImuLocalizer` | Provides a simpler GPS/IMU map-pose estimator outside the EKF pipeline |
 
 These executables are also registered as composable ROS 2 components. Topic
@@ -39,17 +39,22 @@ The full simulation launch starts the covariance adapters and ground-truth adapt
 ros2 launch urc_bringup sim.launch.py
 ```
 
-In simulation, `config/ground_truth.yaml` enables a full 3D `world -> base_link`
-transform from the bridged Gazebo `walli` model pose, preserving height, roll,
-and pitch. Source timestamps are preserved when present; unstamped Gazebo
-transforms use the node's simulation clock so TF can combine them with joint TF. The model is spawned from a URDF rooted at `base_link`,
-so the model and base origins coincide. The existing planar `/ground_truth/odom`
-output retains its `map`/`walli` labels and is separate from the world TF.
-Messages without the target model or with invalid poses are ignored.
+In simulation, `config/ground_truth.yaml` enables `relative_to_first_pose`.
+As on master, the adapter waits for a settled pose, subtracts its translation
+and yaw, and preserves full relative position and roll/pitch. `/ground_truth/odom`
+retains its configured `map`/`walli` labels. It is an evaluation reference, not
+an additional source of SLAM's `map -> base_link` TF.
 
-Only one source may own the rover base TF. Before switching to EKF localization,
-disable ground-truth TF with `publish_tf:=false` in the ground-truth configuration;
-the EKF pipeline is launched separately and is not started by `sim.launch.py`.
+Ground-truth TF defaults off. For arm-only Gazebo-world point tests, run:
+
+```bash
+ros2 launch urc_bringup sim.launch.py publish_ground_truth_tf:=true
+```
+
+This optional TF uses the raw, full 3D Gazebo pose independently of the relative
+odometry origin. Source timestamps are preserved; missing Pose_V timestamps use
+the node's simulation clock. Invalid poses are ignored. Do not enable this TF
+when SLAM or an EKF already owns `base_link`; the autonomy demo keeps it disabled.
 
 To start only the filter pipeline:
 

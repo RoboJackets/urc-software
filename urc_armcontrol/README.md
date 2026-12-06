@@ -1,5 +1,8 @@
 # Cartesian arm packages
 
+For node responsibilities, interfaces, control flow, design rationale, and
+debugging decisions, see the [arm engineering guide](read.md).
+
 `ros2 launch urc_bringup sim.launch.py` starts the arm camera bridge node
 `/arm_camera`. The simulated camera streams 640×480 RGB images at 30 Hz on
 `/arm_camera/image_raw` and calibration on `/arm_camera/camera_info`, using
@@ -9,8 +12,13 @@ title-bar arrow to view `/arm_camera/image_raw`; collapse it again to hide the
 feed. If closed, reopen **Image Display** from Gazebo's plugin menu and select
 `/arm_camera/image_raw`. The camera looks along the mounted `arm_camera_link` +x axis.
 The arm is mounted on the rover's front centerline.
-The Mars yard simulation supplies full 3D `world -> base_link` ground-truth TF;
-point coordinates match the Gazebo world, including the rover height and tilt.
+For arm-only Gazebo-world points, start the simulation with
+`ros2 launch urc_bringup sim.launch.py publish_ground_truth_tf:=true`. This enables
+full 3D `world -> base_link` ground-truth TF, including rover height and tilt.
+The default is off so master's SLAM can own `map -> base_link`. Do not enable
+ground-truth TF alongside SLAM/EKF; without it, world points need a separate
+valid world transform. Navigation's `map` coordinates are relative to the start,
+not interchangeable with Gazebo `world` coordinates.
 
 Run `ros2 run cartesian_motion_controller keyboard_arm_control.py` for arm and
 gripper controls. Startup waits
@@ -153,7 +161,7 @@ selection, active URDF geometry, and navigation behavior were retained.
 
 ## Coordinated grasping
 
-The rover simulation (`ros2 launch urc_bringup sim.launch.py`) starts the grasp
+The rover simulation starts the grasp
 coordinator automatically. Start one keyboard client in a sourced terminal:
 
 ```bash

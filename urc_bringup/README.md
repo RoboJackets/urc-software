@@ -21,11 +21,14 @@ The rover launch starts the grasp coordinator automatically after the gripper
 controller loads. Start the keyboard client separately and select IK to use
 `grasp x y z`; do not also start `grasp.launch.py` alongside this launch.
 
-The simulation broadcasts the Gazebo rover pose as `world -> base_link`, with
-full height and orientation, using `urc_localization/config/ground_truth.yaml`.
-The robot description completes `base_link -> arm_base_link -> tool0`, allowing
-arm points to use Mars yard `world` coordinates. The EKF pipeline is separate;
-disable ground-truth TF before enabling an EKF that also owns the rover base TF.
+Ground-truth odometry uses master's settled-start convention by default: it
+waits for the rover to settle, subtracts the starting position and yaw, and keeps
+height, roll, and pitch relative to that frame. Ground-truth TF is off so SLAM
+can own `map -> base_link` without a competing parent.
+For arm-only tests using Gazebo `world` coordinates, launch with
+`publish_ground_truth_tf:=true`; this restores raw `world -> base_link` TF.
+Do not enable it while SLAM or an EKF also owns `base_link`. The autonomy demo
+explicitly keeps ground-truth TF disabled.
 
 The default simulation uses `marsyard2020.sdf`. Enable the autonomous navigation
 stack when needed:

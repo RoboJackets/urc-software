@@ -10,6 +10,7 @@ install(
   launch
   config
   models
+  rviz
   DESTINATION share/${PROJECT_NAME}/
 )
 

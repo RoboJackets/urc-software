@@ -5,7 +5,8 @@ ground_truth:
     target_child_frame: walli
     odom_frame_id: map
     base_frame_id: walli
-    publish_tf: true
+    relative_to_first_pose: true
+    publish_tf: false
     world_frame_id: world
     # The walli model is spawned from a URDF rooted at base_link.
     tf_base_frame_id: base_link

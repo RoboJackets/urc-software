@@ -43,6 +43,9 @@
   <exec_depend>cartesian_controller_simulation</exec_depend>
   <exec_depend>cartesian_motion_controller</exec_depend>
 
+  <depend>urc_slam</depend>
+  <exec_depend>rviz2</exec_depend>
+
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_common</test_depend>

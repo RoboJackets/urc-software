@@ -376,6 +376,10 @@ def generate_launch_description():
         output="screen",
     )
 
+    publish_ground_truth_tf_arg = DeclareLaunchArgument(
+        "publish_ground_truth_tf", default_value="false",
+        description="Arm-only: publish world -> base_link; disable when SLAM/EKF owns base_link",
+    )
     ground_truth = Node(
         package="urc_localization",
         executable="urc_localization_GroundTruth",
@@ -384,7 +388,12 @@ def generate_launch_description():
             os.path.join(
                 get_package_share_directory("urc_localization"), "config", "ground_truth.yaml"
             ),
-            {"use_sim_time": True},
+            {
+                "use_sim_time": True,
+                "relative_to_first_pose": True,
+                "publish_tf": ParameterValue(
+                    LaunchConfiguration("publish_ground_truth_tf"), value_type=bool),
+            },
         ],
         output="screen",
     )
@@ -579,6 +588,7 @@ def generate_launch_description():
             monitor_label_arg,
             spawn_rocker_effort,
             autonomy_arg,
+            publish_ground_truth_tf_arg,
             add_cube_arg,
             cube_x_arg,
             cube_y_arg,
