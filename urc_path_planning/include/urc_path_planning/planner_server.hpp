@@ -6,9 +6,11 @@
 #include <nav_msgs/msg/path.hpp>
 
 #include <string>
+#include <vector>
 
 #include "urc_msgs/srv/generate_plan.hpp"
 #include "urc_path_planning/astar.hpp"
+#include "urc_path_planning/smoothing_pipeline.hpp"
 
 namespace planner_server
 {
@@ -17,7 +19,7 @@ class PlannerServer : public rclcpp::Node
 public:
   explicit PlannerServer(const rclcpp::NodeOptions & options);
 
-  ~PlannerServer();
+  ~PlannerServer() override = default;
 
 protected:
   /**
@@ -33,10 +35,12 @@ protected:
    */
   void publishPlan(const nav_msgs::msg::Path & plan);
 
-  /**
-   * @brief Wait for the costmap to be available
-   */
-  void waitForCostmap();
+  void configureInterfaces();
+  void declareSmoothingParameters();
+  urc_path_planning::SmoothingSettings readSmoothingSettings() const;
+  nav_msgs::msg::Path makeOriginalPlan(const std::vector<astar::AStarNode> & nodes);
+  nav_msgs::msg::Path smoothPlan(
+    const nav_msgs::msg::Path & original, const grid_map_utils::GridMapUtils & map);
 
   /**
    * @brief Handle the costmap data

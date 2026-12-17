@@ -52,4 +52,19 @@ bool GridMapUtils::tryGetCellCost(double x, double y, float & cost) const
   cost = grid_map_.atPosition(layer_name_, position);
   return true;
 }
+
+bool GridMapUtils::tryGetCellCenter(
+  double x, double y, double & center_x, double & center_y) const
+{
+  grid_map::Index index;
+  grid_map::Position center;
+  if (!grid_map_.getIndex(grid_map::Position(x, y), index) ||
+    !grid_map_.getPosition(index, center))
+  {
+    return false;
+  }
+  center_x = center.x();
+  center_y = center.y();
+  return true;
+}
 }  // namespace grid_map_utils

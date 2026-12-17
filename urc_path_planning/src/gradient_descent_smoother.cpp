@@ -1,51 +1,66 @@
 #include "urc_path_planning/gradient_descent_smoother.hpp"
 
-#include <algorithm>
 #include <cmath>
-#include <cstddef>
+#include <utility>
+
+#include "urc_path_planning/bspline_curve.hpp"
+#include "urc_path_planning/path_costmap.hpp"
+#include "urc_path_planning/spline_objective.hpp"
+#include "control_descent.hpp"
 
 namespace urc_path_planning
 {
+namespace
+{
+constexpr std::size_t kMaximumBacktracks = 12;
+
+bool improveControls(
+  const SplineObjective & objective, const SmoothingParameters & parameters,
+  nav_msgs::msg::Path & controls, ObjectiveEvaluation & evaluation, double & movement)
+{
+  ControlDescent descent(controls, evaluation, parameters.maximum_step);
+  if (!descent.usable()) {return false;}
+  for (std::size_t attempt = 0; attempt < kMaximumBacktracks; ++attempt) {
+    auto candidate = descent.trial();
+    auto candidate_evaluation = objective.evaluate(candidate);
+    if (descent.sufficientlyDecreases(evaluation.cost, candidate_evaluation.cost)) {
+      movement = descent.movement();
+      controls = std::move(candidate);
+      evaluation = std::move(candidate_evaluation);
+      return true;
+    }
+    descent.backtrack();
+  }
+  return false;
+}
+}  // namespace
+
 GradientDescentSmoother::GradientDescentSmoother(SmoothingParameters parameters)
 : parameters_(parameters)
 {
 }
 
-nav_msgs::msg::Path GradientDescentSmoother::smooth(
-  const nav_msgs::msg::Path & original_path) const
+nav_msgs::msg::Path GradientDescentSmoother::optimizeControls(
+  const nav_msgs::msg::Path & original_path, const BSplineCurve & curve,
+  const PathCostmap & costmap) const
 {
-  nav_msgs::msg::Path smoothed_path = original_path;
-
-  if (smoothed_path.poses.size() < 3) {
-    return smoothed_path;
+  auto controls = original_path;
+  if (controls.poses.size() < 3) {
+    return controls;
   }
-
+  const SplineObjective objective(original_path, curve, costmap, parameters_);
+  auto evaluation = objective.evaluate(controls);
+  if (!std::isfinite(evaluation.cost)) {
+    return controls;
+  }
   for (std::size_t iteration = 0; iteration < parameters_.maximum_iterations; ++iteration) {
-    double maximum_change = 0.0;
-
-    for (std::size_t index = 1; index + 1 < smoothed_path.poses.size(); ++index) {
-      const auto & original = original_path.poses[index].pose.position;
-      const auto & previous = smoothed_path.poses[index - 1].pose.position;
-      auto & current = smoothed_path.poses[index].pose.position;
-      const auto & next = smoothed_path.poses[index + 1].pose.position;
-
-      const double old_x = current.x;
-      const double old_y = current.y;
-
-      current.x += parameters_.data_weight * (original.x - current.x) +
-        parameters_.smoothness_weight * (previous.x + next.x - 2.0 * current.x);
-      current.y += parameters_.data_weight * (original.y - current.y) +
-        parameters_.smoothness_weight * (previous.y + next.y - 2.0 * current.y);
-
-      const double point_change = std::hypot(current.x - old_x, current.y - old_y);
-      maximum_change = std::max(maximum_change, point_change);
-    }
-
-    if (maximum_change < parameters_.tolerance) {
+    double movement = 0.0;
+    if (!improveControls(objective, parameters_, controls, evaluation, movement) ||
+      movement < parameters_.tolerance)
+    {
       break;
     }
   }
-
-  return smoothed_path;
+  return controls;
 }
 }  // namespace urc_path_planning

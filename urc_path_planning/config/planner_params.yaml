@@ -5,6 +5,15 @@ planner_server:
       smoothness_weight: 0.1
       tolerance: 0.001
       maximum_iterations: 1000
+      # Squared curve-risk weight in m^2; zero disables obstacle repulsion.
+      obstacle_weight: 0.1
+      # Maximum displacement per iteration in meters.
+      maximum_step: 0.05
+      # Bounds curve samples per objective evaluation and final resampling.
+      maximum_samples: 20000
+      repair:
+        # Zero disables the final local repair pass.
+        maximum_iterations: 50
       bspline:
         enabled: true
         sample_spacing: 0.1

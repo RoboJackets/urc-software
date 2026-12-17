@@ -27,6 +27,8 @@ public:
   // NaN cost means the cell has not been observed
   bool tryGetCellCost(double x, double y, float & cost) const;
 
+  bool tryGetCellCenter(double x, double y, double & center_x, double & center_y) const;
+
 private:
   grid_map::GridMap grid_map_;
   std::string layer_name_;

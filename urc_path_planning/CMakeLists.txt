@@ -29,8 +29,18 @@ include_directories(
 # Library creation
 add_library(${PROJECT_NAME} SHARED
   src/planner_server.cpp
+  src/planner_smoothing.cpp
+  src/smoothing_pipeline.cpp
   src/astar.cpp
+  src/path_costmap.cpp
+  src/path_costmap_risk.cpp
   src/gradient_descent_smoother.cpp
+  src/control_descent.cpp
+  src/bspline_curve.cpp
+  src/spline_objective.cpp
+  src/spline_penalties.cpp
+  src/spline_repair.cpp
+  src/spline_repair_objective.cpp
   src/bspline_smoother.cpp
 )
 

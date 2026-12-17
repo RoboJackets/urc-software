@@ -1,7 +1,6 @@
 #include "urc_path_planning/bspline_smoother.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
@@ -11,6 +10,8 @@
 #include <geometry_msgs/msg/point.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 
+#include "path_geometry.hpp"
+
 namespace urc_path_planning
 {
 namespace
@@ -19,16 +20,7 @@ using Point = geometry_msgs::msg::Point;
 
 constexpr std::size_t kDegree = 3;
 constexpr std::size_t kMinimumControlPoints = kDegree + 1;
-constexpr std::size_t kDenseSamplesPerSpan = 20;
 constexpr double kEpsilon = 1e-9;
-
-double distance(const Point & first, const Point & second)
-{
-  const double delta_x = second.x - first.x;
-  const double delta_y = second.y - first.y;
-  const double delta_z = second.z - first.z;
-  return std::sqrt(delta_x * delta_x + delta_y * delta_y + delta_z * delta_z);
-}
 
 Point interpolate(const Point & first, const Point & second, double ratio)
 {
@@ -39,95 +31,14 @@ Point interpolate(const Point & first, const Point & second, double ratio)
   return point;
 }
 
-std::vector<double> createClampedUniformKnots(std::size_t control_point_count)
-{
-  const std::size_t knot_count = control_point_count + kDegree + 1;
-  std::vector<double> knots(knot_count, 0.0);
-  for (std::size_t index = kDegree + 1; index < control_point_count; ++index) {
-    knots[index] = static_cast<double>(index - kDegree) /
-      static_cast<double>(control_point_count - kDegree);
-  }
-
-  std::fill(knots.begin() + control_point_count, knots.end(), 1.0);
-  return knots;
-}
-
-std::size_t findKnotSpan(
-  double parameter,
-  std::size_t control_point_count,
-  const std::vector<double> & knots)
-{
-  if (parameter >= 1.0) {
-    return control_point_count - 1;
-  }
-
-  for (std::size_t span = kDegree; span < control_point_count; ++span) {
-    if (parameter >= knots[span] && parameter < knots[span + 1]) {
-      return span;
-    }
-  }
-
-  return kDegree;
-}
-
-Point evaluateCurve(
-  double parameter,
-  const std::vector<Point> & control_points,
-  const std::vector<double> & knots)
-{
-  if (parameter >= 1.0) {
-    return control_points.back();
-  }
-
-  const std::size_t span = findKnotSpan(parameter, control_points.size(), knots);
-  std::array<Point, kDegree + 1> working_points;
-
-  for (std::size_t index = 0; index <= kDegree; ++index) {
-    working_points[index] = control_points[span - kDegree + index];
-  }
-
-  for (std::size_t level = 1; level <= kDegree; ++level) {
-    for (std::size_t index = kDegree; index >= level; --index) {
-      const std::size_t knot_index = span - kDegree + index;
-      const double denominator =
-        knots[knot_index + kDegree - level + 1] - knots[knot_index];
-      const double ratio = denominator > kEpsilon ?
-        (parameter - knots[knot_index]) / denominator : 0.0;
-      working_points[index] = interpolate(
-        working_points[index - 1], working_points[index], ratio);
-    }
-  }
-
-  return working_points[kDegree];
-}
-
-std::vector<Point> evaluateDenseCurve(
-  const std::vector<Point> & control_points,
-  const std::vector<double> & knots)
-{
-  const std::size_t span_count = control_points.size() - kDegree;
-  const std::size_t segment_count = std::max(
-    std::size_t{1}, span_count * kDenseSamplesPerSpan);
-
-  std::vector<Point> curve;
-  curve.reserve(segment_count + 1);
-  for (std::size_t sample = 0; sample <= segment_count; ++sample) {
-    const double parameter = static_cast<double>(sample) /
-      static_cast<double>(segment_count);
-    curve.push_back(evaluateCurve(parameter, control_points, knots));
-  }
-
-  return curve;
-}
-
 std::vector<Point> resampleByArcLength(
   const std::vector<Point> & dense_curve,
-  double sample_spacing)
+  double sample_spacing, std::size_t maximum_samples)
 {
   std::vector<double> cumulative_distance(dense_curve.size(), 0.0);
   for (std::size_t index = 1; index < dense_curve.size(); ++index) {
     cumulative_distance[index] = cumulative_distance[index - 1] +
-      distance(dense_curve[index - 1], dense_curve[index]);
+      pointDistance(dense_curve[index - 1], dense_curve[index]);
   }
 
   const double total_length = cumulative_distance.back();
@@ -135,8 +46,12 @@ std::vector<Point> resampleByArcLength(
     return {};
   }
 
+  const double sample_count = std::ceil(total_length / sample_spacing) + 1;
+  if (!std::isfinite(sample_count) || sample_count > static_cast<double>(maximum_samples)) {
+    throw std::length_error("Spline output exceeds smoothing.maximum_samples");
+  }
   std::vector<Point> samples;
-  samples.reserve(static_cast<std::size_t>(std::ceil(total_length / sample_spacing)) + 1);
+  samples.reserve(static_cast<std::size_t>(sample_count));
   samples.push_back(dense_curve.front());
 
   std::size_t segment = 1;
@@ -159,7 +74,7 @@ std::vector<Point> resampleByArcLength(
     samples.push_back(interpolate(dense_curve[segment - 1], dense_curve[segment], ratio));
   }
 
-  if (distance(samples.back(), dense_curve.back()) > kEpsilon) {
+  if (pointDistance(samples.back(), dense_curve.back()) > kEpsilon) {
     samples.push_back(dense_curve.back());
   } else {
     samples.back() = dense_curve.back();
@@ -194,28 +109,24 @@ void setTangentOrientations(nav_msgs::msg::Path & path)
 BSplineSmoother::BSplineSmoother(BSplineParameters parameters)
 : parameters_(parameters)
 {
-  if (!std::isfinite(parameters_.sample_spacing) || parameters_.sample_spacing <= 0.0) {
-    throw std::invalid_argument("B-spline sample spacing must be finite and positive");
-  }
 }
 
-nav_msgs::msg::Path BSplineSmoother::smooth(
-  const nav_msgs::msg::Path & control_path) const
+nav_msgs::msg::Path BSplineSmoother::samplePath(
+  const nav_msgs::msg::Path & control_path, CurveType type) const
 {
-  if (control_path.poses.size() < kMinimumControlPoints) {
+  if (type == CurveType::Polyline || control_path.poses.size() < kMinimumControlPoints) {
     return control_path;
   }
 
-  std::vector<Point> control_points;
-  control_points.reserve(control_path.poses.size());
-  for (const auto & pose : control_path.poses) {
-    control_points.push_back(pose.pose.position);
+  const BSplineCurve curve(
+    control_path, parameters_.sample_spacing, CurveType::Cubic, parameters_.maximum_samples);
+  std::vector<Point> dense_curve;
+  dense_curve.reserve(curve.samples().size());
+  for (const auto & sample : curve.samples()) {
+    dense_curve.push_back(curve.evaluate(sample, control_path));
   }
-
-  const std::vector<double> knots = createClampedUniformKnots(control_points.size());
-  const std::vector<Point> dense_curve = evaluateDenseCurve(control_points, knots);
   const std::vector<Point> samples =
-    resampleByArcLength(dense_curve, parameters_.sample_spacing);
+    resampleByArcLength(dense_curve, parameters_.sample_spacing, parameters_.maximum_samples);
   if (samples.size() < 2) {
     return control_path;
   }
