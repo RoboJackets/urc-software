@@ -1,5 +1,6 @@
 .devcontainer/
 .DS_Store
+/.claude/settings.local.json
 /yolo26n-pose.onnx
 /yolo26n-pose.pt
 
@@ -11,7 +12,8 @@
 .vscode
 
 # CMake
-*/cmake-build-*/
+cmake-build-*/
+/compile_commands.json
 
 # sublime-text
 *.sublime-workspace
@@ -29,6 +31,7 @@ __pycache__/
 build/
 install/
 log/
+rosbag2_*/
 develop-eggs/
 dist/
 downloads/
@@ -180,3 +183,7 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/external/AMENT_IGNORE
 _codeql_detected_source_root
+
+# Downloaded gesture-recognition weights
+yolo26n-pose.onnx
+yolo26n-pose.pt
