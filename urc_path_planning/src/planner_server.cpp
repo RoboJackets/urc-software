@@ -27,6 +27,14 @@ PlannerServer::PlannerServer(const rclcpp::NodeOptions & options)
   {
     throw std::invalid_argument("unknown_cost must be in [0, lethal_cost)");
   }
+  snap_policy_.goal_radius = declare_parameter("goal_snap_radius", snap_policy_.goal_radius);
+  snap_policy_.boundary_radius =
+    declare_parameter("boundary_snap_radius", snap_policy_.boundary_radius);
+  if (!std::isfinite(snap_policy_.goal_radius) || snap_policy_.goal_radius < 0.0 ||
+    !std::isfinite(snap_policy_.boundary_radius) || snap_policy_.boundary_radius < 0.0)
+  {
+    throw std::invalid_argument("Goal snap radii must be finite and nonnegative");
+  }
   declareSmoothingParameters();
   configureInterfaces();
   RCLCPP_INFO(get_logger(), "Planner server started.");
@@ -73,8 +81,14 @@ void PlannerServer::generatePlan(
     astar::AStar planner;
     planner.setCostmapLayer(costmap_layer_);
     planner.setCostPolicy(cost_policy_);
+    planner.setGoalSnapPolicy(snap_policy_);
     planner.setMap(current_costmap_);
     planner.createPlan(request->start.pose, request->goal.pose);
+    if (planner.getGoalSnapDistance() > 0.0) {
+      RCLCPP_WARN(
+        get_logger(), "Goal cell is lethal; path ends on a traversable cell %.2f m from it",
+        planner.getGoalSnapDistance());
+    }
     const auto original = makeOriginalPlan(planner.getPath());
     const auto plan = smoothPlan(original, planner.costmap());
     response->path = plan;

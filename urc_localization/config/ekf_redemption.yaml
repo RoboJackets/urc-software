@@ -3,7 +3,7 @@ ekf_filter_node:
     # Timing
     frequency: 30.0
     sensor_timeout: 5.0
-    two_d_mode: true
+    two_d_mode: false
     use_sim_time: true
 
     # Frames
@@ -86,7 +86,7 @@ navsat_transform:
     # Timing
     frequency: 10.0
     sensor_timeout: 5.0
-    two_d_mode: true
+    two_d_mode: false
     use_sim_time: true
 
     # Frames
@@ -122,7 +122,7 @@ navsat_transform:
         false,
       ]
 
-    # Local EKF for smooth yaw/velocity
+    # Local EKF for smooth 3D attitude and velocity
     odom1: /odometry/filtered
     odom1_queue_size: 10
     odom1_differential: false
@@ -131,8 +131,8 @@ navsat_transform:
         false, #x
         false, #y
         false, #z
-        false, #roll
-        false, #pitch
+        true, #roll
+        true, #pitch
         true, #yaw
         true, #vx
         true, #vy
