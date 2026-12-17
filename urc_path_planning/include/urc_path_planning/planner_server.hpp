@@ -1,12 +1,13 @@
-#ifndef PLANNER_SERVER_HPP_
-#define PLANNER_SERVER_HPP_
+#ifndef URC_PATH_PLANNING__PLANNER_SERVER_HPP_
+#define URC_PATH_PLANNING__PLANNER_SERVER_HPP_
 
-#include <rclcpp/rclcpp.hpp>
-#include <grid_map_msgs/msg/grid_map.hpp>
-#include <nav_msgs/msg/path.hpp>
-
+#include <memory>
 #include <string>
 #include <vector>
+
+#include <grid_map_msgs/msg/grid_map.hpp>
+#include <nav_msgs/msg/path.hpp>
+#include <rclcpp/rclcpp.hpp>
 
 #include "urc_msgs/srv/generate_plan.hpp"
 #include "urc_path_planning/astar.hpp"
@@ -30,7 +31,7 @@ protected:
     std::shared_ptr<urc_msgs::srv::GeneratePlan::Response> response);
 
   /**
-   * @brief Publish the plan to the /path topic for *visualization* purposes. The plan will be returned as a response to the service call.
+   * @brief Publish the plan for visualization; the service response carries the plan.
    * @param plan The plan to be published
    */
   void publishPlan(const nav_msgs::msg::Path & plan);
@@ -56,6 +57,6 @@ protected:
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr plan_publisher_;
   rclcpp::Service<urc_msgs::srv::GeneratePlan>::SharedPtr plan_service_;
 };
-} // namespace planner_server
+}  // namespace planner_server
 
-#endif // PLANNER_SERVER_HPP_
+#endif  // URC_PATH_PLANNING__PLANNER_SERVER_HPP_

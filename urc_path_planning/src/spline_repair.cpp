@@ -4,8 +4,8 @@
 #include <cmath>
 #include <utility>
 
-#include "spline_repair_objective.hpp"
 #include "control_descent.hpp"
+#include "spline_repair_objective.hpp"
 
 namespace urc_path_planning
 {
@@ -20,6 +20,11 @@ struct RepairState
   PathRisk risk;
   PathRisk violations;
   bool traversable = false;
+
+  bool meets(const PathRisk & reference) const
+  {
+    return traversable && risk.isNoWorseThan(reference);
+  }
 };
 
 std::optional<RepairState> assess(
@@ -99,18 +104,15 @@ std::optional<nav_msgs::msg::Path> SplineRepair::repair(
   if (!state) {
     return std::nullopt;
   }
-  for (std::size_t iteration = 0; iteration < parameters_.maximum_iterations; ++iteration) {
-    if (state->traversable && state->risk.isNoWorseThan(*reference)) {
-      return std::move(state->path);
+  for (std::size_t iteration = 0; !state->meets(*reference); ++iteration) {
+    if (iteration == parameters_.maximum_iterations) {
+      return std::nullopt;
     }
     const SplineRepairObjective objective(context, state->controls, state->path, state->risk);
     if (!tryRepairStep(context, objective, *state)) {
       return std::nullopt;
     }
   }
-  if (state->traversable && state->risk.isNoWorseThan(*reference)) {
-    return std::move(state->path);
-  }
-  return std::nullopt;
+  return std::move(state->path);
 }
 }  // namespace urc_path_planning

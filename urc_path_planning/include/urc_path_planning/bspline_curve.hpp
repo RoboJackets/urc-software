@@ -20,7 +20,8 @@ struct CurveSample
 };
 
 // Fixed parameter samples retain the control-point influences during repair.
-// Without cubic fitting, samples describe the piecewise-linear control polygon.
+// Polyline curves, and cubic curves with fewer than four controls, sample the
+// piecewise-linear control polygon.
 class BSplineCurve
 {
 public:

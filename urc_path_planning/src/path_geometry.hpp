@@ -2,6 +2,7 @@
 #define URC_PATH_PLANNING__PATH_GEOMETRY_HPP_
 
 #include <cmath>
+
 #include <geometry_msgs/msg/point.hpp>
 
 namespace urc_path_planning

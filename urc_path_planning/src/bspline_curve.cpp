@@ -1,7 +1,9 @@
 #include "urc_path_planning/bspline_curve.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <stdexcept>
 #include <vector>
 

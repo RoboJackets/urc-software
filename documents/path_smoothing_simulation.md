@@ -106,10 +106,12 @@ source install/setup.bash &&
 timeout 20s ros2 topic echo /clock --once &&
 timeout 20s ros2 topic echo /imu/data_raw --once --qos-reliability best_effort &&
 timeout 20s ros2 topic echo /imu/fused --once --qos-reliability best_effort &&
-timeout 20s ros2 topic echo /scan/points --once --qos-reliability best_effort
+timeout 20s ros2 topic echo /scan/points --once --qos-reliability reliable --field header
 ```
 
-Each command must print a message. A timeout stops the block; inspect Browser
+Each command must print a message. The LiDAR check uses reliable delivery, as
+SLAM does: large point clouds are fragmented, and a best-effort reader reports
+`A message was lost!!!` instead of printing one. A timeout stops the block; inspect Browser
 Terminal 1 and rerun the checks after sensors are ready. Do not continue to SLAM
 with missing sensor traffic.
 

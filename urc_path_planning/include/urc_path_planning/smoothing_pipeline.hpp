@@ -1,6 +1,7 @@
 #ifndef URC_PATH_PLANNING__SMOOTHING_PIPELINE_HPP_
 #define URC_PATH_PLANNING__SMOOTHING_PIPELINE_HPP_
 
+#include <cstddef>
 #include <string>
 
 #include "urc_path_planning/spline_repair.hpp"

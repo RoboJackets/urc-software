@@ -7,6 +7,7 @@
 
 namespace urc_path_planning
 {
+// Borrows controls and direction; both must outlive this object.
 class ControlDescent
 {
 public:

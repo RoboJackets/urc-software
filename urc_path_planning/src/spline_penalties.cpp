@@ -2,9 +2,15 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 
 namespace urc_path_planning
 {
+namespace
+{
+constexpr std::array<double, 3> kSecondDifference{1.0, -2.0, 1.0};
+}  // namespace
+
 geometry_msgs::msg::Point routeAnchor(
   const CurveSample & sample, const nav_msgs::msg::Path & anchor)
 {
@@ -34,11 +40,10 @@ void addBendingPenalty(
     const double dx = previous.x - 2.0 * current.x + next.x;
     const double dy = previous.y - 2.0 * current.y + next.y;
     result.cost += 0.5 * weight * (dx * dx + dy * dy);
-    const std::array<double, 3> coefficients{1.0, -2.0, 1.0};
-    for (std::size_t neighbor = 0; neighbor < coefficients.size(); ++neighbor) {
+    for (std::size_t neighbor = 0; neighbor < kSecondDifference.size(); ++neighbor) {
       auto & gradient = result.gradient[index + neighbor - 1];
-      gradient.x += weight * coefficients[neighbor] * dx;
-      gradient.y += weight * coefficients[neighbor] * dy;
+      gradient.x += weight * kSecondDifference[neighbor] * dx;
+      gradient.y += weight * kSecondDifference[neighbor] * dy;
     }
   }
 }

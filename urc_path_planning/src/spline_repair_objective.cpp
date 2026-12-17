@@ -4,8 +4,8 @@
 #include <cmath>
 #include <limits>
 
-#include "spline_penalties.hpp"
 #include "path_geometry.hpp"
+#include "spline_penalties.hpp"
 
 namespace urc_path_planning
 {
@@ -25,14 +25,14 @@ std::vector<double> curveDistances(const BSplineCurve & curve, const nav_msgs::m
 }
 
 std::vector<double> outputDistances(
-  const nav_msgs::msg::Path & path, const SplineRepairParameters & parameters, CurveType type)
+  const nav_msgs::msg::Path & path, double sample_spacing, CurveType type)
 {
   std::vector<double> distances(path.poses.size(), 0.0);
   const bool cubic = type == CurveType::Cubic;
   for (std::size_t index = 1; index < distances.size(); ++index) {
     const auto & a = path.poses[index - 1].pose.position;
     const auto & b = path.poses[index].pose.position;
-    distances[index] = cubic ? index * parameters.sampling.sample_spacing :
+    distances[index] = cubic ? index * sample_spacing :
       distances[index - 1] + pointDistance(a, b);
   }
   return distances;
@@ -54,25 +54,28 @@ std::vector<RejectedSegment> rejectedSegments(
     segment.poses.front() = path.poses[index - 1];
     segment.poses.back() = path.poses[index];
     const auto risk = context.costmap.evaluateRisk(segment);
-    const bool bad_average = risk && current_risk.distance_weighted_average_cost >
-      context.reference_risk.distance_weighted_average_cost &&
-      risk->distance_weighted_average_cost > context.reference_risk.distance_weighted_average_cost;
-    if (risk && (bad_average || !context.costmap.isRiskTraversable(*risk) ||
-      risk->maximum_cost > context.reference_risk.maximum_cost))
-    {
-      double limit = context.reference_risk.maximum_cost;
-      if (!context.costmap.isRiskTraversable(*risk)) {
-        limit = std::min(limit, context.costmap.maximumTraversableCost());
-      }
-      if (bad_average) {
-        limit = std::min(limit, context.reference_risk.distance_weighted_average_cost);
-      }
-      rejected.push_back({index, limit});
+    if (!risk) {
+      continue;
     }
+    const auto & reference = context.reference_risk;
+    const bool lethal = !context.costmap.isRiskTraversable(*risk);
+    const bool bad_average =
+      current_risk.distance_weighted_average_cost > reference.distance_weighted_average_cost &&
+      risk->distance_weighted_average_cost > reference.distance_weighted_average_cost;
+    if (!lethal && !bad_average && risk->maximum_cost <= reference.maximum_cost) {
+      continue;
+    }
+    double limit = reference.maximum_cost;
+    if (lethal) {
+      limit = std::min(limit, context.costmap.maximumTraversableCost());
+    }
+    if (bad_average) {
+      limit = std::min(limit, reference.distance_weighted_average_cost);
+    }
+    rejected.push_back({index, limit});
   }
   return rejected;
 }
-
 }  // namespace
 
 SplineRepairObjective::SplineRepairObjective(
@@ -89,18 +92,18 @@ void SplineRepairObjective::selectTargets(
   const nav_msgs::msg::Path & controls, const nav_msgs::msg::Path & sampled_path,
   const PathRisk & current_risk)
 {
-  const auto & context = context_;
   if (controls.poses.size() < 2 || sampled_path.poses.size() < 2) {
     return;
   }
+  const auto & parameters = context_.parameters;
   const auto distances = curveDistances(curve_, controls);
   auto output_distances = outputDistances(
-    sampled_path, context.parameters,
-    controls.poses.size() < 4 ? CurveType::Polyline : context.parameters.curve_type);
+    sampled_path, parameters.sampling.sample_spacing,
+    controls.poses.size() < 4 ? CurveType::Polyline : parameters.curve_type);
   output_distances.back() = distances.back();
   std::vector<double> limits(curve_.samples().size(), std::numeric_limits<double>::infinity());
   std::size_t first = 0;
-  for (const auto & segment : rejectedSegments(context, sampled_path, current_risk)) {
+  for (const auto & segment : rejectedSegments(context_, sampled_path, current_risk)) {
     const auto index = segment.index;
     while (first + 1 < distances.size() && distances[first + 1] < output_distances[index - 1]) {
       ++first;

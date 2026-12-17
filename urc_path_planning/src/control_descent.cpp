@@ -8,6 +8,7 @@ namespace urc_path_planning
 namespace
 {
 constexpr double kSufficientDecrease = 1e-4;
+constexpr double kBacktrackFactor = 0.5;
 }
 
 ControlDescent::ControlDescent(
@@ -47,5 +48,5 @@ bool ControlDescent::sufficientlyDecreases(double current_cost, double trial_cos
          trial_cost <= current_cost - kSufficientDecrease * scale_ * squared_gradient_;
 }
 
-void ControlDescent::backtrack() {scale_ *= 0.5;}
+void ControlDescent::backtrack() {scale_ *= kBacktrackFactor;}
 }  // namespace urc_path_planning

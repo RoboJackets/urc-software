@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <limits>
 
@@ -27,7 +28,7 @@ struct AxisTraversal
   double step;
   double next_crossing;
   double crossing_interval;
-  long long remaining;
+  std::int64_t remaining;
 
   double nextCrossing() const
   {
@@ -52,7 +53,7 @@ AxisTraversal makeAxis(
     first_center, step,
     delta == 0.0 ? infinity : (first_center + step / 2.0 - from) / delta,
     delta == 0.0 ? infinity : resolution / std::abs(delta),
-    std::llround((last_center - first_center) / resolution)
+    static_cast<std::int64_t>(std::llround((last_center - first_center) / resolution))
   };
 }
 }  // namespace
@@ -115,7 +116,7 @@ bool PathRisk::isNoWorseThan(const PathRisk & reference) const
     return false;
   }
   // Compare average terrain danger, not total exposure: a shorter path must not
-  // buy permission to use more dangerous cells. This preserves the requested gate.
+  // buy permission to use more dangerous cells.
   // Collinear waypoint subdivision can change integration roundoff, not physical risk.
   const double roundoff = 16.0 * std::numeric_limits<double>::epsilon() *
     std::max(
@@ -140,12 +141,12 @@ bool PathCostmap::accumulateSegmentRisk(
   }
   auto x = makeAxis(from.x, to.x, first_x, last_x, map_.resolution());
   auto y = makeAxis(from.y, to.y, first_y, last_y, map_.resolution());
-  const auto crossing_limit = std::llabs(x.remaining) + std::llabs(y.remaining);
+  const std::int64_t crossing_limit = std::abs(x.remaining) + std::abs(y.remaining);
   const double length = std::hypot(to.x - from.x, to.y - from.y);
   const double boundary_x = from.x == to.x ? boundaryOffset(from.x, first_x, resolution()) : 0.0;
   const double boundary_y = from.y == to.y ? boundaryOffset(from.y, first_y, resolution()) : 0.0;
   double previous_crossing = 0.0;
-  for (long long crossing = 0; crossing <= crossing_limit; ++crossing) {
+  for (std::int64_t crossing = 0; crossing <= crossing_limit; ++crossing) {
     double cost;
     if (!cellCost(x.center, y.center, cost) ||
       ((boundary_x != 0.0 || boundary_y != 0.0) &&

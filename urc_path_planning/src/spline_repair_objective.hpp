@@ -3,9 +3,12 @@
 
 #include <vector>
 
+#include <nav_msgs/msg/path.hpp>
+
+#include "urc_path_planning/bspline_curve.hpp"
 #include "urc_path_planning/path_costmap.hpp"
-#include "objective_evaluation.hpp"
 #include "urc_path_planning/spline_repair.hpp"
+#include "objective_evaluation.hpp"
 
 namespace urc_path_planning
 {
@@ -28,6 +31,12 @@ public:
   ObjectiveEvaluation evaluateFeasibility(const nav_msgs::msg::Path & controls) const;
 
 private:
+  struct Target
+  {
+    CurveSample sample;
+    double cost_limit;
+  };
+
   void selectTargets(
     const nav_msgs::msg::Path & controls, const nav_msgs::msg::Path & sampled_path,
     const PathRisk & current_risk);
@@ -35,15 +44,9 @@ private:
 
   const RepairContext & context_;
   BSplineCurve curve_;
-  struct Target
-  {
-    CurveSample sample;
-    double cost_limit;
-  };
   std::vector<Target> targets_;
   std::vector<bool> active_controls_;
 };
-
 }  // namespace urc_path_planning
 
 #endif  // URC_PATH_PLANNING__SPLINE_REPAIR_OBJECTIVE_HPP_

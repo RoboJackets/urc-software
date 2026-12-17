@@ -76,5 +76,4 @@ bool PathCostmap::sampleCost(
   gradient.y = y1 == y0 ? 0.0 : ((1.0 - tx) * (c01 - c00) + tx * (c11 - c10)) / (y1 - y0);
   return std::isfinite(cost) && isFinitePoint(gradient);
 }
-
 }  // namespace urc_path_planning
