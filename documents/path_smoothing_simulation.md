@@ -9,58 +9,30 @@ This assumes `urc_container` is running and its browser desktop is open at
 `http://localhost:6060`. Container startup is covered in
 [Docker installation](installation/docker_installation.md).
 
-## 0. Sync the reviewed source into the container workspace
-
-The reviewed checkout and the simulation checkout are separate directories:
-
-| Location | Purpose |
-| --- | --- |
-| Mac: `~/urc-software` | Reviewed code, including staged and unstaged edits |
-| Mac: `~/urc_container/rover_ws/src` | Separate clone used for simulation |
-| Container: `/home/ubuntu/urc_container/rover_ws/src` | Bind-mounted view of the simulation clone |
-
-Building inside the container does **not** build `~/urc-software`. Matching branch
-names do not synchronize uncommitted changes between these clones.
+## 0. Check out the branch in the simulation workspace
 
 First stop previous Gazebo/autonomy, SLAM, RViz, and waiting service-call commands
 with `Ctrl+C` in their terminals. Leave the container running. Rebuilding while
 an old planner remains running does not replace that process's loaded code.
 
-Run this block in a **Mac terminal**, not the browser desktop. It backs up the
-simulation clone's three affected folders, including untracked files, then
-replaces their contents with the reviewed copy. `--delete` applies only within
-those three folders; the clone's `.git`, other packages, `external/`, and workspace
-`build/`, `install/`, and `log/` are not synchronized.
+From this step onward, use terminals inside the **browser desktop**. The
+simulation builds the clone at `/home/ubuntu/urc_container/rover_ws/src`; commit
+or stash any local changes there before switching branches.
 
 ```bash
-reviewed_repo="$HOME/urc-software"
-simulation_src="$HOME/urc_container/rover_ws/src"
-(
-  set -eu
-  test -d "$reviewed_repo/urc_path_planning/src"
-  test -e "$simulation_src/.git"
-  backup_dir="$(mktemp -d "$HOME/urc_container/path-smoothing-backup.XXXXXX")"
-  for entry in urc_path_planning urc_nav_common documents; do
-    test -d "$reviewed_repo/$entry"
-    test -d "$simulation_src/$entry"
-    cp -Rp "$simulation_src/$entry" "$backup_dir/$entry"
-  done
-  printf 'Saved previous simulation sources in: %s\n' "$backup_dir"
-  for entry in urc_path_planning urc_nav_common documents; do
-    rsync -a --delete "$reviewed_repo/$entry/" "$simulation_src/$entry/"
-  done
-)
+cd /home/ubuntu/urc_container/rover_ws/src &&
+git fetch origin &&
+git checkout feat/path-smoothing &&
+git pull --ff-only &&
+git submodule update --init --recursive
 ```
 
-Keep the printed backup directory if the simulation clone's older local work is
-needed. Repeat this sync whenever the reviewed source changes, then rebuild and
-restart. Copying YAML alone cannot add parameters to an older executable.
+Repeat this, then rebuild and restart, whenever the branch changes. Copying YAML
+alone cannot add parameters to an older executable.
 
-## 1. Build the synchronized workspace
+## 1. Build the workspace
 
-From this step onward, use terminals inside the **browser desktop**. Each command
-block enters and sources the simulation workspace explicitly.
-
+Each command block enters and sources the simulation workspace explicitly.
 Open a fresh terminal and run:
 
 ```bash
@@ -72,8 +44,7 @@ colcon build --symlink-install --executor sequential --cmake-force-configure
 ```
 
 Do not continue if the build fails. This builds both `urc_nav_common`'s updated
-GridMap access and the planner's new sources. A successful earlier build of the
-other clone does not validate these changes.
+GridMap access and the planner's new sources.
 
 ## 2. Start Gazebo and autonomy
 
@@ -111,9 +82,9 @@ timeout 20s ros2 topic echo /scan/points --once --qos-reliability reliable --fie
 
 Each command must print a message. The LiDAR check uses reliable delivery, as
 SLAM does: large point clouds are fragmented, and a best-effort reader reports
-`A message was lost!!!` instead of printing one. A timeout stops the block; inspect Browser
-Terminal 1 and rerun the checks after sensors are ready. Do not continue to SLAM
-with missing sensor traffic.
+`A message was lost!!!` instead of printing one. A timeout stops the block;
+inspect Browser Terminal 1 and rerun the checks after sensors are ready. Do not
+continue to SLAM with missing sensor traffic.
 
 ## 4. Start SLAM
 
@@ -167,7 +138,7 @@ The prefix must be
 `/home/ubuntu/urc_container/rover_ws/install/urc_path_planning`. Both parameters must
 be declared (initial defaults are `0.1` and `50`), and `/plan` must have the shown
 service type. Stop if any check fails. Undeclared parameters mean the expected
-planner code is not running: repeat sync, build, and restart, and check that only
+planner code is not running: repeat checkout, build, and restart, and check that only
 one `/planner_server` instance is running. A parameter timeout or a service stuck
 at `waiting for service to become available...` also needs investigation before
 comparing paths; a graph listing alone does not prove that a node is responsive.
@@ -252,4 +223,4 @@ simulation.
 ## 9. Shut down
 
 Stop Browser Terminals 4, 3, 2, and 1 with `Ctrl+C`. Stop old launches before
-repeating the source sync/build/restart sequence.
+repeating the checkout/build/restart sequence.
