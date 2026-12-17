@@ -8,15 +8,25 @@
 
 #include "urc_path_planning/bspline_curve.hpp"
 #include "urc_path_planning/bspline_smoother.hpp"
-#include "urc_path_planning/gradient_descent_smoother.hpp"
 
 namespace urc_path_planning
 {
 class PathCostmap;
 
+// Weights apply only to curve samples on rejected segments.
+struct RepairWeights
+{
+  double data_weight = 0.5;
+  // Keeps repaired controls from kinking; the B-spline itself supplies smoothing.
+  double smoothness_weight = 0.1;
+  double obstacle_weight = 0.1;
+  // Maximum control displacement per step, in meters.
+  double maximum_step = 0.05;
+};
+
 struct SplineRepairParameters
 {
-  SmoothingParameters smoothing;
+  RepairWeights weights;
   BSplineParameters sampling;
   CurveType curve_type = CurveType::Cubic;
   std::size_t maximum_iterations = 50;
@@ -28,11 +38,11 @@ public:
   // Parameters are validated by SmoothingSettings at the pipeline boundary.
   explicit SplineRepair(SplineRepairParameters parameters);
 
-  // Controls retain the original endpoint poses; all descent steps preserve them.
+  // Starts from the B-spline whose controls are the original A* poses and moves
+  // only controls that shape rejected segments; endpoints never move.
   // Returns only a fully validated, risk-compared path. Zero iterations disables repair.
   std::optional<nav_msgs::msg::Path> repair(
-    const nav_msgs::msg::Path & original_path, const nav_msgs::msg::Path & controls,
-    const PathCostmap & costmap) const;
+    const nav_msgs::msg::Path & original_path, const PathCostmap & costmap) const;
 
 private:
   SplineRepairParameters parameters_;

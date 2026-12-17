@@ -9,7 +9,7 @@ namespace urc_path_planning
 {
 struct SmoothingSettings
 {
-  SmoothingParameters optimization{0.5, 0.1, 0.001, 1000, 0.1, 0.05};
+  RepairWeights repair_weights;
   BSplineParameters sampling{0.1, 20000};
   CurveType curve_type = CurveType::Cubic;
   std::size_t repair_iterations = 50;
@@ -17,7 +17,7 @@ struct SmoothingSettings
   void validate() const;
 };
 
-enum class SmoothingOutcome {Optimized, Repaired, Original};
+enum class SmoothingOutcome {Smoothed, Repaired, Original};
 
 struct SmoothingResult
 {
@@ -31,6 +31,7 @@ class SmoothingPipeline
 public:
   // Validates settings once on construction.
   explicit SmoothingPipeline(SmoothingSettings settings);
+  // Samples the B-spline of the A* poses; only rejected segments are repaired.
   // Execution errors propagate to the owning planner boundary, which retains A*.
   SmoothingResult run(const nav_msgs::msg::Path & original, const PathCostmap & costmap) const;
 

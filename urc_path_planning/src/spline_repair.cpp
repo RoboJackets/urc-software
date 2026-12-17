@@ -44,7 +44,7 @@ bool tryDirection(
   const RepairContext & context, const SplineRepairObjective & objective,
   RepairState & state, const ObjectiveEvaluation & direction, double full_cost)
 {
-  ControlDescent descent(state.controls, direction, context.parameters.smoothing.maximum_step);
+  ControlDescent descent(state.controls, direction, context.parameters.weights.maximum_step);
   if (!descent.usable()) {return false;}
   for (std::size_t attempt = 0; attempt < kBacktracksPerDirection; ++attempt) {
     auto trial = assess(descent.trial(), context);
@@ -85,12 +85,9 @@ SplineRepair::SplineRepair(SplineRepairParameters parameters)
 }
 
 std::optional<nav_msgs::msg::Path> SplineRepair::repair(
-  const nav_msgs::msg::Path & original_path, const nav_msgs::msg::Path & controls,
-  const PathCostmap & costmap) const
+  const nav_msgs::msg::Path & original_path, const PathCostmap & costmap) const
 {
-  if (parameters_.maximum_iterations == 0 || original_path.poses.size() < 3 ||
-    controls.poses.size() != original_path.poses.size())
-  {
+  if (parameters_.maximum_iterations == 0 || original_path.poses.size() < 3) {
     return std::nullopt;
   }
   const auto reference = costmap.evaluateRisk(original_path);
@@ -98,7 +95,7 @@ std::optional<nav_msgs::msg::Path> SplineRepair::repair(
     return std::nullopt;
   }
   const RepairContext context{original_path, costmap, *reference, parameters_};
-  auto state = assess(controls, context);
+  auto state = assess(original_path, context);
   if (!state) {
     return std::nullopt;
   }

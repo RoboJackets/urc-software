@@ -19,7 +19,7 @@ struct CurveSample
   std::size_t count = 0;
 };
 
-// Fixed parameter samples retain the control-point influences during optimization.
+// Fixed parameter samples retain the control-point influences during repair.
 // Without cubic fitting, samples describe the piecewise-linear control polygon.
 class BSplineCurve
 {

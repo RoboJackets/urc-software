@@ -1,8 +1,8 @@
 # Path-Smoothing Simulation Runbook
 
 Compare only two outputs: the original A* path and the latest accepted smoothing
-result (B-spline setup, control-point optimization, local repair when needed,
-and final collision/risk checks). Planning-service calls display paths; they do
+result (B-spline of the A* poses, collision/risk checks, and local repair of
+rejected segments when needed). Planning-service calls display paths; they do
 not command the rover to move.
 
 This assumes `urc_container` is running and its browser desktop is open at
@@ -156,7 +156,7 @@ cd /home/ubuntu/urc_container/rover_ws &&
 source /opt/ros/humble/setup.bash &&
 source install/setup.bash &&
 ros2 pkg prefix urc_path_planning &&
-timeout 10s ros2 param get /planner_server smoothing.obstacle_weight &&
+timeout 10s ros2 param get /planner_server smoothing.repair.obstacle_weight &&
 timeout 10s ros2 param get /planner_server smoothing.repair.maximum_iterations &&
 ros2 service list -t | grep -F '/plan [urc_msgs/srv/GeneratePlan]'
 ```
@@ -191,9 +191,6 @@ cd /home/ubuntu/urc_container/rover_ws &&
 source /opt/ros/humble/setup.bash &&
 source install/setup.bash &&
 ros2 param set /planner_server smoothing.bspline.enabled false &&
-ros2 param set /planner_server smoothing.data_weight 0.0 &&
-ros2 param set /planner_server smoothing.smoothness_weight 0.0 &&
-ros2 param set /planner_server smoothing.obstacle_weight 0.0 &&
 ros2 param set /planner_server smoothing.repair.maximum_iterations 0 &&
 timeout 60s ros2 service call /plan urc_msgs/srv/GeneratePlan \
   "{start: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0, z: 0.0}, orientation: {w: 1.0}}}, goal: {header: {frame_id: map}, pose: {position: {x: 4.5, y: 0.0, z: 0.0}, orientation: {w: 1.0}}}}"
@@ -213,13 +210,11 @@ source /opt/ros/humble/setup.bash &&
 source install/setup.bash &&
 ros2 param set /planner_server smoothing.bspline.enabled true &&
 ros2 param set /planner_server smoothing.bspline.sample_spacing 0.1 &&
-ros2 param set /planner_server smoothing.data_weight 0.5 &&
-ros2 param set /planner_server smoothing.smoothness_weight 0.1 &&
-ros2 param set /planner_server smoothing.obstacle_weight 0.1 &&
-ros2 param set /planner_server smoothing.tolerance 0.001 &&
-ros2 param set /planner_server smoothing.maximum_iterations 1000 &&
-ros2 param set /planner_server smoothing.maximum_step 0.05 &&
 ros2 param set /planner_server smoothing.maximum_samples 20000 &&
+ros2 param set /planner_server smoothing.repair.data_weight 0.5 &&
+ros2 param set /planner_server smoothing.repair.smoothness_weight 0.1 &&
+ros2 param set /planner_server smoothing.repair.obstacle_weight 0.1 &&
+ros2 param set /planner_server smoothing.repair.maximum_step 0.05 &&
 ros2 param set /planner_server smoothing.repair.maximum_iterations 50 &&
 timeout 60s ros2 service call /plan urc_msgs/srv/GeneratePlan \
   "{start: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0, z: 0.0}, orientation: {w: 1.0}}}, goal: {header: {frame_id: map}, pose: {position: {x: 4.5, y: 0.0, z: 0.0}, orientation: {w: 1.0}}}}"
@@ -228,17 +223,16 @@ timeout 60s ros2 service call /plan urc_msgs/srv/GeneratePlan \
 Again require successful parameter changes and `error_code: 0`. The `/path`
 display now shows the final result from the latest implementation:
 
-1. Set up a B-spline from the original A* controls.
-2. Optimize controls against curve-to-A* anchoring, bending, and costmap risk.
-3. Sample the optimized curve and check collisions, maximum cost, and
-   distance-weighted average cost against original A*.
-4. Attempt bounded local repair if needed, retaining the bending penalty and
-   checking the complete output after every trial.
-5. Return untouched original A* if repair or smoothing cannot produce an
-   acceptable result.
+1. Sample a B-spline whose control points are the original A* poses.
+2. Check it for collisions, maximum cost, and distance-weighted average cost
+   against original A*. A passing B-spline is published unchanged.
+3. Otherwise, repair only the controls that shape the rejected segments, checking
+   the complete output after every trial.
+4. Return untouched original A* if repair cannot produce an acceptable result.
 
 Check Browser Terminal 1 for `Repaired path passed collision and A* risk checks`
-or `Keeping original A* path after smoothing...`. `error_code: 0` also covers
+or `Keeping original A* path after smoothing...`; neither message means the plain
+B-spline was accepted. `error_code: 0` also covers
 fallback: it does not prove smoothing was accepted. A path identical to the A*
 screenshot may be the intended fallback. Both risk metrics must remain no worse
 than A*, apart from numerical roundoff in the average comparison.

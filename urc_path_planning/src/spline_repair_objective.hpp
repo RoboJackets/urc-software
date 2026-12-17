@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "urc_path_planning/path_costmap.hpp"
-#include "urc_path_planning/spline_objective.hpp"
+#include "objective_evaluation.hpp"
 #include "urc_path_planning/spline_repair.hpp"
 
 namespace urc_path_planning

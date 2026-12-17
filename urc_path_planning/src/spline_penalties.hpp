@@ -2,7 +2,7 @@
 #define URC_PATH_PLANNING__SPLINE_PENALTIES_HPP_
 
 #include "urc_path_planning/bspline_curve.hpp"
-#include "urc_path_planning/spline_objective.hpp"
+#include "objective_evaluation.hpp"
 
 namespace urc_path_planning
 {

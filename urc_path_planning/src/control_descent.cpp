@@ -47,6 +47,5 @@ bool ControlDescent::sufficientlyDecreases(double current_cost, double trial_cos
          trial_cost <= current_cost - kSufficientDecrease * scale_ * squared_gradient_;
 }
 
-double ControlDescent::movement() const {return scale_ * largest_gradient_;}
 void ControlDescent::backtrack() {scale_ *= 0.5;}
 }  // namespace urc_path_planning

@@ -129,8 +129,8 @@ ObjectiveEvaluation SplineRepairObjective::evaluateFeasibility(
   ObjectiveEvaluation result;
   result.gradient.resize(controls.poses.size());
   const double count = std::max(std::size_t{1}, targets_.size());
-  const double anchor_weight = context_.parameters.smoothing.data_weight / count;
-  const double risk_weight = context_.parameters.smoothing.obstacle_weight / count;
+  const double anchor_weight = context_.parameters.weights.data_weight / count;
+  const double risk_weight = context_.parameters.weights.obstacle_weight / count;
   for (const auto & target : targets_) {
     const auto & sample = target.sample;
     const auto position = curve_.evaluate(sample, controls);
@@ -162,7 +162,7 @@ ObjectiveEvaluation SplineRepairObjective::evaluate(const nav_msgs::msg::Path & 
   auto result = evaluateFeasibility(controls);
   if (!controls.poses.empty() && std::isfinite(result.cost)) {
     addBendingPenalty(
-      controls, context_.parameters.smoothing.smoothness_weight / controls.poses.size(), result);
+      controls, context_.parameters.weights.smoothness_weight / controls.poses.size(), result);
   }
   freezeInactive(result);
   return result;

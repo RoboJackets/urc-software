@@ -10,12 +10,12 @@ namespace urc_path_planning
 {
 void SmoothingSettings::validate() const
 {
-  if (!std::isfinite(optimization.data_weight) || optimization.data_weight < 0.0 ||
-    !std::isfinite(optimization.smoothness_weight) || optimization.smoothness_weight < 0.0 ||
-    !std::isfinite(optimization.obstacle_weight) || optimization.obstacle_weight < 0.0 ||
-    !std::isfinite(optimization.tolerance) || optimization.tolerance <= 0.0 ||
-    !std::isfinite(optimization.maximum_step) || optimization.maximum_step <= 0.0 ||
-    optimization.maximum_iterations == 0 || !std::isfinite(sampling.sample_spacing) ||
+  const auto & weights = repair_weights;
+  if (!std::isfinite(weights.data_weight) || weights.data_weight < 0.0 ||
+    !std::isfinite(weights.smoothness_weight) || weights.smoothness_weight < 0.0 ||
+    !std::isfinite(weights.obstacle_weight) || weights.obstacle_weight < 0.0 ||
+    !std::isfinite(weights.maximum_step) || weights.maximum_step <= 0.0 ||
+    !std::isfinite(sampling.sample_spacing) ||
     sampling.sample_spacing <= 0.0 || sampling.maximum_samples < 2 ||
     (curve_type != CurveType::Cubic && curve_type != CurveType::Polyline))
   {
@@ -32,21 +32,16 @@ SmoothingPipeline::SmoothingPipeline(SmoothingSettings settings)
 SmoothingResult SmoothingPipeline::run(
   const nav_msgs::msg::Path & original, const PathCostmap & costmap) const
 {
-  const GradientDescentSmoother optimizer(settings_.optimization);
-  const BSplineSmoother sampler(settings_.sampling);
   // One control per A* pose retains route-index correspondence. Reducing controls
   // requires a separate fit and new correspondence, not dropping grid waypoints.
-  const BSplineCurve curve(
-    original, costmap.resolution() / 2.0, settings_.curve_type, settings_.sampling.maximum_samples);
-  const auto controls = optimizer.optimizeControls(original, curve, costmap);
-  auto candidate = sampler.samplePath(controls, settings_.curve_type);
+  auto candidate = BSplineSmoother(settings_.sampling).samplePath(original, settings_.curve_type);
   if (costmap.isPathAcceptable(candidate, original)) {
-    return {std::move(candidate), SmoothingOutcome::Optimized, {}};
+    return {std::move(candidate), SmoothingOutcome::Smoothed, {}};
   }
   const SplineRepair repairer({
-      settings_.optimization, settings_.sampling, settings_.curve_type,
+      settings_.repair_weights, settings_.sampling, settings_.curve_type,
       settings_.repair_iterations});
-  auto repaired = repairer.repair(original, controls, costmap);
+  auto repaired = repairer.repair(original, costmap);
   if (repaired) {
     return {std::move(*repaired), SmoothingOutcome::Repaired, {}};
   }

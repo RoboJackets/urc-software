@@ -1,7 +1,9 @@
 #ifndef URC_PATH_PLANNING__CONTROL_DESCENT_HPP_
 #define URC_PATH_PLANNING__CONTROL_DESCENT_HPP_
 
-#include "urc_path_planning/spline_objective.hpp"
+#include <nav_msgs/msg/path.hpp>
+
+#include "objective_evaluation.hpp"
 
 namespace urc_path_planning
 {
@@ -14,7 +16,6 @@ public:
   bool usable() const;
   nav_msgs::msg::Path trial() const;
   bool sufficientlyDecreases(double current_cost, double trial_cost) const;
-  double movement() const;
   void backtrack();
 
 private:
